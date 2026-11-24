@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">Jeltia</string>
+
+    <!-- Login -->
+    <string name="welcome_message">Welcome back</string>
+    <string name="login_title">Sign In</string>
+    <string name="login_subtitle">Enter your user number to continue</string>
+    <string name="hint_user_number">User Number</string>
+    <string name="btn_login">Login</string>
+    <string name="error_empty_user_number">Please enter your user number</string>
+
+    <!-- Main / Navigation -->
+    <string name="home_title">Welcome</string>
+    <string name="home_subtitle">Your recent PDFs</string>
+    <string name="home_recent_pdfs">Recent PDFs</string>
+    <string name="home_no_recent_pdfs">No PDFs yet. Use PDF Scan to add your first one.</string>
+    <string name="home_btn_view_all">View Full PDF Library</string>
+    <string name="drawer_open">Open navigation drawer</string>
+    <string name="drawer_close">Close navigation drawer</string>
+    <string name="nav_user_label">User</string>
+    <string name="nav_user_number_placeholder">#000000</string>
+    <string name="nav_group_account">Account</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_logout">Log Out</string>
+
+    <!-- Nav Options -->
+    <string name="nav_option1">PDF Scan</string>
+    <string name="nav_option2">PDF Library</string>
+    <string name="nav_option3">Option 3</string>
+    <string name="nav_option4">Option 4</string>
+    <string name="nav_option5">Option 5</string>
+
+    <!-- User Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_photo">Profile Photo</string>
+    <string name="settings_section_profile">Profile Information</string>
+    <string name="settings_photo_desc">Profile photo</string>
+    <string name="settings_change_photo">Change photo</string>
+    <string name="settings_tap_to_change">Tap to change photo</string>
+    <string name="settings_hint_display_name">Display Name</string>
+    <string name="settings_hint_user_number">User Number</string>
+    <string name="settings_user_number_helper">Your user number cannot be changed</string>
+    <string name="settings_btn_save">Save Changes</string>
+    <string name="settings_error_name_empty">Please enter a display name</string>
+    <string name="settings_saved_ok">Settings saved</string>
+
+    <!-- PDF Scan -->
+    <string name="scan_title">PDF Scan</string>
+    <string name="scan_heading">Add PDFs</string>
+    <string name="scan_subtitle">Select one or more PDF files from your device to add them to your library.</string>
+    <string name="scan_btn">Select PDFs from Device</string>
+
+    <!-- PDF Library -->
+    <string name="pdf_screen_title">PDF Library</string>
+    <string name="pdf_empty_state">No PDFs yet.\nTap + to add your first PDF.</string>
+    <string name="pdf_fab_desc">Add PDF</string>
+    <string name="pdf_delete_desc">Delete PDF</string>
+    <string name="pdf_imported_one">PDF imported successfully</string>
+    <string name="pdf_imported_many">%d PDFs imported successfully</string>
+    <string name="pdf_import_error">Failed to import PDF</string>
+    <string name="pdf_deleted">PDF deleted</string>
+    <string name="pdf_open_with">Open PDF with…</string>
+</resources>

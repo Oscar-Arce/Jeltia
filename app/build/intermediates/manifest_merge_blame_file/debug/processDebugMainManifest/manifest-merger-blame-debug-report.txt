@@ -1,0 +1,190 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.jeltia.app"
+4    android:versionCode="1"
+5    android:versionName="1.0" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="24"
+8-->INJECTED
+9        android:targetSdkVersion="34" />
+9-->INJECTED
+10
+11    <permission
+11-->[androidx.core:core:1.12.0] /home/namelezz/.gradle/caches/9.6.0/transforms/1adc0bc20de9b33a3c1a84b5326684db/transformed/core-1.12.0/AndroidManifest.xml:22:5-24:47
+12        android:name="com.jeltia.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+12-->[androidx.core:core:1.12.0] /home/namelezz/.gradle/caches/9.6.0/transforms/1adc0bc20de9b33a3c1a84b5326684db/transformed/core-1.12.0/AndroidManifest.xml:23:9-81
+13        android:protectionLevel="signature" />
+13-->[androidx.core:core:1.12.0] /home/namelezz/.gradle/caches/9.6.0/transforms/1adc0bc20de9b33a3c1a84b5326684db/transformed/core-1.12.0/AndroidManifest.xml:24:9-44
+14
+15    <uses-permission android:name="com.jeltia.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+15-->[androidx.core:core:1.12.0] /home/namelezz/.gradle/caches/9.6.0/transforms/1adc0bc20de9b33a3c1a84b5326684db/transformed/core-1.12.0/AndroidManifest.xml:26:5-97
+15-->[androidx.core:core:1.12.0] /home/namelezz/.gradle/caches/9.6.0/transforms/1adc0bc20de9b33a3c1a84b5326684db/transformed/core-1.12.0/AndroidManifest.xml:26:22-94
+16
+17    <application
+17-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:5:5-58:19
+18        android:allowBackup="true"
+18-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:6:9-35
+19        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+19-->[androidx.core:core:1.12.0] /home/namelezz/.gradle/caches/9.6.0/transforms/1adc0bc20de9b33a3c1a84b5326684db/transformed/core-1.12.0/AndroidManifest.xml:28:18-86
+20        android:debuggable="true"
+21        android:extractNativeLibs="false"
+21-->INJECTED
+22        android:icon="@mipmap/ic_launcher"
+22-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:7:9-43
+23        android:label="@string/app_name"
+23-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:8:9-41
+24        android:roundIcon="@mipmap/ic_launcher_round"
+24-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:9:9-54
+25        android:supportsRtl="true"
+25-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:10:9-35
+26        android:testOnly="true"
+27        android:theme="@style/Theme.Jeltia" >
+27-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:11:9-44
+28
+29        <!-- Login is the entry point -->
+30        <activity
+30-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:14:9-22:20
+31            android:name="com.jeltia.app.LoginActivity"
+31-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:15:13-42
+32            android:exported="true"
+32-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:16:13-36
+33            android:theme="@style/Theme.Jeltia.Login" >
+33-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:17:13-54
+34            <intent-filter>
+34-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:18:13-21:29
+35                <action android:name="android.intent.action.MAIN" />
+35-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:19:17-69
+35-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:19:25-66
+36
+37                <category android:name="android.intent.category.LAUNCHER" />
+37-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:20:17-77
+37-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:20:27-74
+38            </intent-filter>
+39        </activity>
+40
+41        <!-- Main / Start screen (requires login) -->
+42        <activity
+42-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:25:9-27:39
+43            android:name="com.jeltia.app.MainActivity"
+43-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:26:13-41
+44            android:exported="false" />
+44-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:27:13-37
+45
+46        <!-- User Settings (requires login, launched from MainActivity) -->
+47        <activity
+47-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:30:9-33:57
+48            android:name="com.jeltia.app.UserSettingsActivity"
+48-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:31:13-49
+49            android:exported="false"
+49-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:32:13-37
+50            android:parentActivityName="com.jeltia.app.MainActivity" />
+50-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:33:13-55
+51
+52        <!-- PDF Scan (Option 1) -->
+53        <activity
+53-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:36:9-39:57
+54            android:name="com.jeltia.app.PdfScanActivity"
+54-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:37:13-44
+55            android:exported="false"
+55-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:38:13-37
+56            android:parentActivityName="com.jeltia.app.MainActivity" />
+56-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:39:13-55
+57
+58        <!-- PDF Library (Option 2) -->
+59        <activity
+59-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:42:9-45:57
+60            android:name="com.jeltia.app.PdfLibraryActivity"
+60-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:43:13-47
+61            android:exported="false"
+61-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:44:13-37
+62            android:parentActivityName="com.jeltia.app.MainActivity" />
+62-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:45:13-55
+63
+64        <!-- FileProvider for sharing local PDFs with external viewers -->
+65        <provider
+65-->INJECTED
+66            android:name="androidx.core.content.FileProvider"
+66-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:49:13-62
+67            android:authorities="com.jeltia.app.provider"
+67-->INJECTED
+68            android:exported="false"
+68-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:51:13-37
+69            android:grantUriPermissions="true" >
+69-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:52:13-47
+70            <meta-data
+70-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:53:13-55:62
+71                android:name="android.support.FILE_PROVIDER_PATHS"
+71-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:54:17-67
+72                android:resource="@xml/file_provider_paths" />
+72-->/home/namelezz/Documents/IBM/Jeltia/app/src/main/AndroidManifest.xml:55:17-60
+73        </provider>
+74        <provider
+74-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:24:9-32:20
+75            android:name="androidx.startup.InitializationProvider"
+75-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:25:13-67
+76            android:authorities="com.jeltia.app.androidx-startup"
+76-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:26:13-68
+77            android:exported="false" >
+77-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:27:13-37
+78            <meta-data
+78-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:29:13-31:52
+79                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+79-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:30:17-75
+80                android:value="androidx.startup" />
+80-->[androidx.emoji2:emoji2:1.2.0] /home/namelezz/.gradle/caches/9.6.0/transforms/2ceacf34379f667ca22c0af83b237ad1/transformed/jetified-emoji2-1.2.0/AndroidManifest.xml:31:17-49
+81            <meta-data
+81-->[androidx.lifecycle:lifecycle-process:2.6.1] /home/namelezz/.gradle/caches/9.6.0/transforms/b4a2557f22e944a55f88ce439cd3fa65/transformed/jetified-lifecycle-process-2.6.1/AndroidManifest.xml:29:13-31:52
+82                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+82-->[androidx.lifecycle:lifecycle-process:2.6.1] /home/namelezz/.gradle/caches/9.6.0/transforms/b4a2557f22e944a55f88ce439cd3fa65/transformed/jetified-lifecycle-process-2.6.1/AndroidManifest.xml:30:17-78
+83                android:value="androidx.startup" />
+83-->[androidx.lifecycle:lifecycle-process:2.6.1] /home/namelezz/.gradle/caches/9.6.0/transforms/b4a2557f22e944a55f88ce439cd3fa65/transformed/jetified-lifecycle-process-2.6.1/AndroidManifest.xml:31:17-49
+84            <meta-data
+84-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:29:13-31:52
+85                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+85-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:30:17-85
+86                android:value="androidx.startup" />
+86-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:31:17-49
+87        </provider>
+88
+89        <receiver
+89-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:34:9-52:20
+90            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+90-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:35:13-76
+91            android:directBootAware="false"
+91-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:36:13-44
+92            android:enabled="true"
+92-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:37:13-35
+93            android:exported="true"
+93-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:38:13-36
+94            android:permission="android.permission.DUMP" >
+94-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:39:13-57
+95            <intent-filter>
+95-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:40:13-42:29
+96                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+96-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:41:17-91
+96-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:41:25-88
+97            </intent-filter>
+98            <intent-filter>
+98-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:43:13-45:29
+99                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+99-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:44:17-85
+99-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:44:25-82
+100            </intent-filter>
+101            <intent-filter>
+101-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:46:13-48:29
+102                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+102-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:47:17-88
+102-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:47:25-85
+103            </intent-filter>
+104            <intent-filter>
+104-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:49:13-51:29
+105                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+105-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:50:17-95
+105-->[androidx.profileinstaller:profileinstaller:1.3.0] /home/namelezz/.gradle/caches/9.6.0/transforms/bf5eab697d7a3b8804fed6ee172251b3/transformed/jetified-profileinstaller-1.3.0/AndroidManifest.xml:50:25-92
+106            </intent-filter>
+107        </receiver>
+108    </application>
+109
+110</manifest>

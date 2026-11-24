@@ -1,0 +1,152 @@
+package com.jeltia.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.Snackbar
+import java.io.File
+import java.io.FileOutputStream
+
+class PdfLibraryActivity : AppCompatActivity() {
+
+    private lateinit var recyclerView: RecyclerView
+    private lateinit var tvEmpty: TextView
+    private lateinit var fabAddPdf: FloatingActionButton
+
+    private lateinit var adapter: PdfAdapter
+    private val pdfList = mutableListOf<File>()
+
+    private val pickPdf = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        var importedCount = 0
+        for (uri in uris) {
+            val name = resolveFileName(uri)
+            // Skip if already in the library — do not overwrite
+            if (pdfList.any { it.name == name }) continue
+            val copied = copyPdfToAppStorage(uri, name)
+            if (copied != null) {
+                pdfList.add(copied)
+                importedCount++
+            }
+        }
+        if (importedCount > 0) {
+            pdfList.sortByDescending { it.lastModified() }
+            adapter.notifyDataSetChanged()
+            updateEmptyState()
+            val msg = if (importedCount == 1)
+                getString(R.string.pdf_imported_one)
+            else
+                getString(R.string.pdf_imported_many, importedCount)
+            Snackbar.make(fabAddPdf, msg, Snackbar.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_pdf_library)
+
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        toolbar.setNavigationOnClickListener { finish() }
+
+        recyclerView = findViewById(R.id.recyclerViewPdfs)
+        tvEmpty      = findViewById(R.id.tvEmpty)
+        fabAddPdf    = findViewById(R.id.fabAddPdf)
+
+        loadSavedPdfs()
+
+        adapter = PdfAdapter(pdfList,
+            onOpen   = { file -> openPdf(file) },
+            onDelete = { file -> deletePdf(file) }
+        )
+        recyclerView.layoutManager = LinearLayoutManager(this)
+        recyclerView.adapter = adapter
+
+        updateEmptyState()
+
+        fabAddPdf.setOnClickListener {
+            pickPdf.launch(arrayOf("application/pdf", "application/octet-stream", "*/*"))
+        }
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    private fun pdfDir(): File {
+        val dir = File(filesDir, "pdfs")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun loadSavedPdfs() {
+        pdfList.clear()
+        pdfDir().listFiles { f -> f.extension.equals("pdf", ignoreCase = true)
+        }?.sortedByDescending { it.lastModified() }
+            ?.let { pdfList.addAll(it) }
+    }
+
+    private fun copyPdfToAppStorage(uri: Uri, name: String): File? {
+        return try {
+            val dest = File(pdfDir(), name)
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(dest).use { output -> input.copyTo(output) }
+            }
+            dest
+        } catch (e: Exception) {
+            Snackbar.make(fabAddPdf,
+                getString(R.string.pdf_import_error),
+                Snackbar.LENGTH_SHORT).show()
+            null
+        }
+    }
+
+    private fun resolveFileName(uri: Uri): String {
+        var name: String? = null
+        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (cursor.moveToFirst() && idx >= 0) name = cursor.getString(idx)
+        }
+        val resolved = name?.takeIf { it.isNotBlank() } ?: "document_${System.currentTimeMillis()}"
+        // Ensure the file always ends with .pdf regardless of what the provider returns
+        return if (resolved.endsWith(".pdf", ignoreCase = true)) resolved else "$resolved.pdf"
+    }
+
+    private fun deletePdf(file: File) {
+        file.delete()
+        val idx = pdfList.indexOf(file)
+        if (idx >= 0) {
+            pdfList.removeAt(idx)
+            adapter.notifyItemRemoved(idx)
+        }
+        updateEmptyState()
+        Snackbar.make(fabAddPdf,
+            getString(R.string.pdf_deleted),
+            Snackbar.LENGTH_SHORT).show()
+    }
+
+    private fun openPdf(file: File) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            this, "${packageName}.provider", file
+        )
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/pdf")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.pdf_open_with)))
+    }
+
+    private fun updateEmptyState() {
+        tvEmpty.visibility      = if (pdfList.isEmpty()) View.VISIBLE else View.GONE
+        recyclerView.visibility = if (pdfList.isEmpty()) View.GONE   else View.VISIBLE
+    }
+}

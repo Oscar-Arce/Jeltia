@@ -1,0 +1,68 @@
+[Unit]
+Description=Jeltia Backend Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+# ── Run as a dedicated, unprivileged user ─────────────────────────────────────
+# Create this user before first run:
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin jeltia
+User=jeltia
+Group=jeltia
+
+# ── Binary and working directory ─────────────────────────────────────────────
+# ⚠️  REPLACE /opt/jeltia with the actual path where you copy the binary.
+WorkingDirectory=/opt/jeltia
+ExecStart=/opt/jeltia/jeltia-backend
+
+# ── Secrets — loaded from the .env file ──────────────────────────────────────
+# ⚠️  REPLACE path if you place .env elsewhere.
+# File must be owned by root and readable only by the jeltia user:
+#   sudo chown root:jeltia /opt/jeltia/.env
+#   sudo chmod 640 /opt/jeltia/.env
+EnvironmentFile=/opt/jeltia/.env
+
+# ── Restart policy ───────────────────────────────────────────────────────────
+Restart=always
+RestartSec=5s
+
+# ── Hardening ────────────────────────────────────────────────────────────────
+# Prevent the process from gaining new privileges.
+NoNewPrivileges=true
+
+# Mount the entire file system read-only except for /tmp and /var.
+ProtectSystem=strict
+
+# Give the service its own private /tmp.
+PrivateTmp=true
+
+# Prevent access to /home directories.
+ProtectHome=true
+
+# Restrict which address families the process can use (IPv4, IPv6, Unix sockets).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# Prevent loading kernel modules.
+ProtectKernelModules=true
+
+# Prevent modifying kernel variables.
+ProtectKernelTunables=true
+
+# Prevent writing to control groups.
+ProtectControlGroups=true
+
+# Remove all capabilities — the binary only needs to open a network socket.
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+# Allow writing only to /tmp (the binary itself writes no files).
+ReadWritePaths=/tmp
+
+# Kill all processes in the service on stop (no orphan processes).
+KillMode=control-group
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
