@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <!-- App's internal files dir: filesDir/pdfs/ -->
-    <files-path name="pdfs" path="pdfs/"/>
-</paths>
