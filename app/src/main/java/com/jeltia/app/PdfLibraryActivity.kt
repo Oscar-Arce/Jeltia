@@ -8,10 +8,12 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
 
@@ -31,7 +33,6 @@ class PdfLibraryActivity : AppCompatActivity() {
         var importedCount = 0
         for (uri in uris) {
             val name = resolveFileName(uri)
-            // Skip if already in the library — do not overwrite
             if (pdfList.any { it.name == name }) continue
             val copied = copyPdfToAppStorage(uri, name)
             if (copied != null) {
@@ -66,9 +67,11 @@ class PdfLibraryActivity : AppCompatActivity() {
 
         loadSavedPdfs()
 
-        adapter = PdfAdapter(pdfList,
-            onOpen   = { file -> openPdf(file) },
-            onDelete = { file -> deletePdf(file) }
+        adapter = PdfAdapter(
+            items     = pdfList,
+            onOpen    = { file -> openPdf(file) },
+            onDelete  = { file -> deletePdf(file) },
+            onAnalyze = { file -> analyzePdf(file) }
         )
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
@@ -80,7 +83,33 @@ class PdfLibraryActivity : AppCompatActivity() {
         }
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
+    // ── Analysis ──────────────────────────────────────────────────────────────
+
+    private fun analyzePdf(file: File) {
+        val position = pdfList.indexOf(file)
+        if (position < 0) return
+
+        adapter.setAnalyzing(position, true)
+
+        val snackbar = Snackbar.make(fabAddPdf, getString(R.string.analysis_analyzing), Snackbar.LENGTH_INDEFINITE)
+        snackbar.show()
+
+        lifecycleScope.launch {
+            try {
+                val result = AnalysisService.analyze(file)
+                snackbar.dismiss()
+                AnalysisResultBottomSheet.newInstance(result)
+                    .show(supportFragmentManager, "analysis_result")
+            } catch (e: AnalysisException) {
+                snackbar.dismiss()
+                Snackbar.make(fabAddPdf, e.message ?: getString(R.string.analysis_error), Snackbar.LENGTH_LONG).show()
+            } finally {
+                adapter.setAnalyzing(position, false)
+            }
+        }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun pdfDir(): File {
         val dir = File(filesDir, "pdfs")
@@ -117,7 +146,6 @@ class PdfLibraryActivity : AppCompatActivity() {
             if (cursor.moveToFirst() && idx >= 0) name = cursor.getString(idx)
         }
         val resolved = name?.takeIf { it.isNotBlank() } ?: "document_${System.currentTimeMillis()}"
-        // Ensure the file always ends with .pdf regardless of what the provider returns
         return if (resolved.endsWith(".pdf", ignoreCase = true)) resolved else "$resolved.pdf"
     }
 

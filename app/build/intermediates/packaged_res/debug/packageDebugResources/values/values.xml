@@ -10,6 +10,12 @@
     <color name="text_secondary">#5F6368</color>
     <color name="white">#FFFFFF</color>
     <color name="white_70">#B3FFFFFF</color>
+    <string name="analysis_analyzing">Analyzing PDF…</string>
+    <string name="analysis_error">Analysis failed. Please try again.</string>
+    <string name="analysis_medicines">Medicines</string>
+    <string name="analysis_none_found">None found in this document</string>
+    <string name="analysis_title">Analysis Results</string>
+    <string name="analysis_treatments">Treatments</string>
     <string name="app_name">Jeltia</string>
     <string name="btn_login">Login</string>
     <string name="drawer_close">Close navigation drawer</string>
@@ -33,6 +39,7 @@
     <string name="nav_settings">Settings</string>
     <string name="nav_user_label">User</string>
     <string name="nav_user_number_placeholder">#000000</string>
+    <string name="pdf_btn_analyze">Analyze</string>
     <string name="pdf_delete_desc">Delete PDF</string>
     <string name="pdf_deleted">PDF deleted</string>
     <string name="pdf_empty_state">No PDFs yet.\nTap + to add your first PDF.</string>

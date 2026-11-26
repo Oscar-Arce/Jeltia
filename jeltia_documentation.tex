@@ -1,0 +1,1158 @@
+% ============================================================
+%  Jeltia Project — Technical Documentation
+%  Compile with: pdflatex jeltia_documentation.tex
+%                (run twice for correct references)
+% ============================================================
+\documentclass[12pt, a4paper]{report}
+
+% ── Packages ────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm, headheight=14.5pt}
+
+\usepackage{graphicx}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=cyan,
+    citecolor=green,
+    pdftitle={Jeltia Project Technical Documentation},
+    pdfauthor={Jeltia Development Team},
+    pdfsubject={Android Medical PDF Analysis Application}
+}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{microtype}
+\usepackage{lmodern}
+\usepackage{parskip}
+
+% ── Page style ───────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Jeltia — Technical Documentation}
+\lhead{\leftmark}
+\rfoot{Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Code listing style ───────────────────────────────────────
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+\definecolor{keyword}{RGB}{0,0,180}
+\definecolor{comment}{RGB}{0,128,0}
+\definecolor{string}{RGB}{180,0,0}
+
+\lstdefinestyle{codestyle}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{keyword}\bfseries,
+    commentstyle=\color{comment}\itshape,
+    stringstyle=\color{string},
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    showstringspaces=false,
+    captionpos=b,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=5pt
+}
+\lstset{style=codestyle}
+
+% ── Extra language definitions for listings ──────────────────
+\lstdefinelanguage{Kotlin}{
+    keywords={abstract,annotation,as,break,by,catch,class,companion,const,
+              constructor,continue,data,do,else,enum,expect,external,false,
+              final,finally,for,fun,get,if,import,in,infix,init,inline,
+              inner,interface,internal,is,lateinit,null,object,open,operator,
+              out,override,package,private,protected,public,reified,return,
+              sealed,set,super,suspend,tailrec,this,throw,true,try,typealias,
+              typeof,val,var,vararg,when,where,while},
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{Rust}{
+    keywords={as,async,await,break,const,continue,crate,dyn,else,enum,
+              extern,false,fn,for,if,impl,in,let,loop,match,mod,move,mut,
+              pub,ref,return,self,Self,static,struct,super,trait,true,type,
+              union,unsafe,use,where,while},
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{json}{
+    sensitive=false,
+    morestring=[b]",
+    morecomment=[l]{//},
+    literate=
+        *{0}{{{\color{keyword}0}}}{1}
+         {1}{{{\color{keyword}1}}}{1}
+         {2}{{{\color{keyword}2}}}{1}
+         {3}{{{\color{keyword}3}}}{1}
+         {4}{{{\color{keyword}4}}}{1}
+         {5}{{{\color{keyword}5}}}{1}
+         {6}{{{\color{keyword}6}}}{1}
+         {7}{{{\color{keyword}7}}}{1}
+         {8}{{{\color{keyword}8}}}{1}
+         {9}{{{\color{keyword}9}}}{1}
+         {:}{{{\color{comment}{:}}}}{1}
+         {,}{{{\color{comment}{,}}}}{1}
+}
+
+% ── Coloured info boxes ──────────────────────────────────────
+\tcbuselibrary{skins, breakable}
+\newtcolorbox{infobox}[1][]{
+    colback=blue!5!white,
+    colframe=blue!40!white,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+\newtcolorbox{warningbox}[1][]{
+    colback=orange!5!white,
+    colframe=orange!60!white,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+\newtcolorbox{successbox}[1][]{
+    colback=green!5!white,
+    colframe=green!40!white,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+
+% ── Custom commands ──────────────────────────────────────────
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\api}[1]{\texttt{\textbf{#1}}}
+
+% ============================================================
+%  DOCUMENT
+% ============================================================
+\begin{document}
+
+% ── Title page ───────────────────────────────────────────────
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Huge\bfseries Jeltia\par}
+    \vspace{0.5cm}
+    {\Large Android Medical PDF Analysis Application\par}
+    \vspace{0.3cm}
+    {\large Full Technical Documentation\par}
+    \vspace{2cm}
+    \rule{\linewidth}{0.4pt}
+    \vspace{0.5cm}
+
+    \begin{tabular}{ll}
+        \textbf{Platform}       & Android (minSdk 24, targetSdk 34) \\
+        \textbf{Backend}        & Rust (Axum framework) \\
+        \textbf{AI Engine}      & IBM watsonx.ai (Mistral Large) \\
+        \textbf{Tunnel}         & Cloudflare Tunnel (trycloudflare.com) \\
+        \textbf{Host OS}        & Debian 13 (QEMU/KVM virtual machine) \\
+        \textbf{Language (App)} & Kotlin 1.9 / JVM 17 \\
+        \textbf{Language (API)} & Rust 2021 edition \\
+    \end{tabular}
+
+    \vspace{0.5cm}
+    \rule{\linewidth}{0.4pt}
+    \vspace{2cm}
+
+    {\large\itshape
+    This document describes the complete architecture, implementation, and
+    deployment of the Jeltia application — from the Android user interface
+    through the Rust backend service to the IBM watsonx.ai AI pipeline.
+    It is intended to be understandable by both human developers and AI
+    systems reading the project for the first time.\par}
+
+    \vfill
+    {\large IBM Course Project --- 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\chapter{Project Overview}
+% ============================================================
+
+\section{Purpose}
+
+Jeltia is an Android application designed for medical use. Its primary function
+is to allow users to upload medical PDF documents and use IBM artificial
+intelligence to automatically identify and extract every medicine and treatment
+mentioned in those documents. The extracted information is presented to the user
+in a clear, structured format inside the app.
+
+The project was built as part of an IBM course demonstrating the integration of
+IBM watsonx.ai services into a mobile application.
+
+\section{High-Level Architecture}
+
+The system consists of three tiers that work together:
+
+\begin{enumerate}
+    \item \textbf{Android App (Client)} --- The user-facing mobile application.
+    Written in Kotlin, it handles login, PDF file management, and displays
+    AI-generated analysis results.
+
+    \item \textbf{Rust Backend (Server)} --- A lightweight REST API server written
+    in Rust using the Axum framework. It runs on a Debian 13 virtual machine,
+    receives PDFs from the Android app, calls IBM watsonx.ai, and returns
+    structured JSON results. It is never accessed directly by the user.
+
+    \item \textbf{IBM watsonx.ai (AI Engine)} --- IBM's cloud-hosted foundation
+    model service. The backend sends the PDF content (base64-encoded) to the
+    Mistral Large model, which reads the document and extracts medicines and
+    treatments in JSON format.
+\end{enumerate}
+
+\begin{infobox}[Communication Flow]
+\textbf{Android App}
+$\xrightarrow{\text{HTTPS POST multipart/form-data}}$
+\textbf{Cloudflare Tunnel}
+$\rightarrow$
+\textbf{Rust Backend (port 3000, localhost only)}
+$\xrightarrow{\text{IBM IAM token exchange}}$
+\textbf{IBM Cloud IAM}
+$\rightarrow$
+\textbf{watsonx.ai Chat API (Mistral Large)}
+$\xrightarrow{\text{Structured JSON}}$
+\textbf{Rust Backend}
+$\xrightarrow{\text{JSON response}}$
+\textbf{Android App}
+\end{infobox}
+
+\section{Why These Technology Choices}
+
+\begin{longtable}{>{\bfseries}p{3.5cm} p{10cm}}
+\toprule
+Technology & Reason for Choice \\
+\midrule
+\endhead
+Kotlin & Official Android language, concise, null-safe, coroutine support \\
+Rust & Memory-safe by design, no garbage collector, single binary deployment, most secure language for a backend handling sensitive medical data \\
+Axum & Rust web framework with async/await, composable middleware, type-safe routing \\
+rustls & Pure-Rust TLS — avoids the entire OpenSSL CVE surface \\
+IBM watsonx.ai & IBM course access; Mistral Large supports structured JSON output and document understanding \\
+Cloudflare Tunnel & Provides public HTTPS access to a VM behind a home router without port forwarding or a domain name purchase \\
+Debian 13 & Stable, well-supported Linux distribution for server workloads \\
+systemd & Process management, automatic restarts, security sandboxing on Linux \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+\chapter{Android Application}
+% ============================================================
+
+\section{Application Structure}
+
+The Android app uses a single-module architecture with five \code{Activity}
+classes, all in the package \code{com.jeltia.app}. There are no Fragments
+used for navigation (except the analysis bottom sheet). The app targets
+Android API 34 with a minimum of API 24 (Android 7.0).
+
+\subsection{Activity Hierarchy}
+
+\begin{lstlisting}[language=,caption={Activity navigation flow}]
+LoginActivity  (Launcher / Entry point)
+    |
+    v
+MainActivity   (Home screen -- recent PDFs + drawer navigation)
+    |
+    |-- PdfScanActivity    (Nav Option 1 -- import PDFs)
+    |-- PdfLibraryActivity (Nav Option 2 -- browse, delete, analyze)
+    |-- UserSettingsActivity (Account settings)
+    |
+    v (logout)
+LoginActivity  (back-stack cleared)
+\end{lstlisting}
+
+\section{Dependencies (app/build.gradle)}
+
+\begin{longtable}{>{\ttfamily}p{6cm} p{7cm}}
+\toprule
+\normalfont\bfseries Dependency & Purpose \\
+\midrule
+\endhead
+androidx.core:core-ktx:1.12.0 & Kotlin extensions for Android core APIs \\
+androidx.appcompat:appcompat:1.6.1 & Backward-compatible Activity/toolbar support \\
+com.google.android.material:material:1.11.0 & Material Design 3 components (cards, FAB, bottom sheets, buttons) \\
+androidx.constraintlayout:2.1.4 & Flexible XML layout constraints \\
+androidx.drawerlayout:1.2.0 & Navigation drawer container \\
+androidx.recyclerview:1.3.2 & Scrollable lists (PDF library, analysis results) \\
+com.squareup.okhttp3:okhttp:4.12.0 & HTTP client for backend API calls \\
+androidx.lifecycle:lifecycle-runtime-ktx:2.7.0 & \code{lifecycleScope} for coroutines tied to Activity lifecycle \\
+\bottomrule
+\end{longtable}
+
+\subsection{Build Configuration Fields}
+
+Two \code{buildConfigField} entries are defined in \file{defaultConfig} inside
+\file{app/build.gradle}. These become compile-time constants accessible as
+\code{BuildConfig.BACKEND\_URL} and \code{BuildConfig.APP\_SECRET\_KEY} in Kotlin:
+
+\begin{lstlisting}[language=,caption={Build config fields in app/build.gradle}]
+buildConfigField "String", "BACKEND_URL",
+    '"https://your-tunnel.trycloudflare.com"'
+buildConfigField "String", "APP_SECRET_KEY",
+    '"your-64-hex-char-secret"'
+\end{lstlisting}
+
+\begin{warningbox}[Important]
+Every time the Cloudflare tunnel restarts, it generates a new URL.
+\code{BACKEND\_URL} must be updated and the app rebuilt before it can
+communicate with the backend again.
+\end{warningbox}
+
+\section{LoginActivity}
+
+\file{LoginActivity.kt} is the application entry point. It presents a single
+input field for a user number and a login button. The only validation performed
+is an empty-string check --- if the field is blank, an error is shown on the
+\code{TextInputLayout}. No network call or backend authentication is performed
+at this stage.
+
+On successful validation, the user number is passed to \code{MainActivity}
+via an Intent extra (\code{EXTRA\_USER\_NUMBER}), and \code{finish()} is called
+so the user cannot navigate back to the login screen with the back button.
+
+\section{MainActivity}
+
+\file{MainActivity.kt} is the home screen. It has two responsibilities:
+
+\begin{enumerate}
+    \item \textbf{Navigation Drawer} --- A \code{DrawerLayout} containing a
+    \code{NavigationView} with five option items plus an Account submenu
+    (Settings and Logout). The drawer header displays the user number passed
+    from LoginActivity.
+
+    \item \textbf{Recent PDFs list} --- A \code{RecyclerView} in the main
+    content area displaying the 5 most recently modified PDF files stored in
+    the app's private internal storage (\code{filesDir/pdfs/}). The list is
+    refreshed on every \code{onResume()} call, so it updates after returning
+    from the PDF Library or Scan screens.
+\end{enumerate}
+
+The \code{PdfAdapter} is used in read-only mode here: both \code{onDelete}
+and \code{onAnalyze} callbacks are \code{null}, which causes the delete icon
+and Analyze button to be hidden automatically by the adapter.
+
+Tapping any PDF in the recent list opens it in an external PDF viewer via
+the \code{FileProvider} mechanism.
+
+The \textbf{``View Full PDF Library''} outlined button at the bottom launches
+\code{PdfLibraryActivity}.
+
+\subsection{Navigation Drawer Menu Items}
+
+\begin{longtable}{>{\bfseries}p{3.5cm} p{9cm}}
+\toprule
+Menu Item & Action \\
+\midrule
+\endhead
+PDF Scan (Option 1) & Launches \code{PdfScanActivity} \\
+PDF Library (Option 2) & Launches \code{PdfLibraryActivity} \\
+Options 3--5 & Placeholder items (no implementation yet) \\
+Settings & Launches \code{UserSettingsActivity} with user number \\
+Log Out & Restarts \code{LoginActivity} with \code{FLAG\_ACTIVITY\_CLEAR\_TASK}, clearing the entire back stack \\
+\bottomrule
+\end{longtable}
+
+\section{UserSettingsActivity}
+
+\file{UserSettingsActivity.kt} provides a settings screen with two sections:
+
+\begin{itemize}
+    \item \textbf{Profile Photo} --- A circular \code{ImageView} with a floating
+    action button overlay (camera icon). Tapping either opens the system image
+    picker using \code{ActivityResultContracts.GetContent()}. The selected image
+    is displayed in the \code{ImageView} but not persisted (session-only).
+
+    \item \textbf{Profile Information} --- A \code{TextInputLayout} for a display
+    name (editable) and a read-only user number field pre-filled from the Intent
+    extra. The user number field is non-focusable. Tapping Save validates that
+    the display name is not empty and shows a Snackbar confirmation. No backend
+    call is made yet.
+\end{itemize}
+
+\section{PdfScanActivity}
+
+\file{PdfScanActivity.kt} is the PDF import screen (Navigation Option 1). It
+presents a centered layout with a large ``Select PDFs from Device'' button and
+a status label.
+
+The file picker uses \code{ActivityResultContracts.OpenMultipleDocuments()},
+which opens the full Android Storage Access Framework document picker. The
+MIME type array passed is:
+\code{["application/pdf", "application/octet-stream", "*/*"]}.
+
+The \code{"*/*"} wildcard is intentional: it ensures that files in the
+Downloads folder whose MIME type has not been indexed by the media scanner
+are still selectable. The filename is resolved from \code{OpenableColumns.DISPLAY\_NAME}.
+A \code{.pdf} extension is appended if missing.
+
+Each selected file is copied into \code{filesDir/pdfs/} using
+\code{contentResolver.openInputStream()}. Duplicate filenames are silently
+skipped (no overwrite). The activity shows a Snackbar confirming how many
+files were imported.
+
+\section{PdfLibraryActivity}
+
+\file{PdfLibraryActivity.kt} is the main PDF management screen (Navigation
+Option 2). It displays all imported PDFs in a \code{RecyclerView} sorted by
+modification date (newest first). A floating action button (\code{+}) at the
+bottom-right allows importing additional PDFs using the same picker as
+\code{PdfScanActivity}.
+
+Each row in the library shows:
+\begin{itemize}
+    \item PDF file icon (tinted with primary colour)
+    \item File name (without extension)
+    \item File size (human-readable: B, KB, MB) and modification date
+    \item Trash icon button (deletes the file from storage)
+    \item \textbf{Analyze button} --- a compact rounded pill-shaped
+    \code{MaterialButton} labelled ``Analyze''
+\end{itemize}
+
+\subsection{Analyze Button Behaviour}
+
+When the user taps the Analyze button on a row:
+
+\begin{enumerate}
+    \item The button is disabled immediately to prevent double-tapping.
+    \item An indefinite \code{Snackbar} reading ``Analyzing PDF\ldots'' appears.
+    \item A coroutine is launched on \code{lifecycleScope} (tied to the
+    Activity lifecycle).
+    \item \code{AnalysisService.analyze(file)} is called on
+    \code{Dispatchers.IO} (background thread).
+    \item On success: the Snackbar is dismissed and
+    \code{AnalysisResultBottomSheet} is shown.
+    \item On failure: the Snackbar is dismissed and a new Snackbar shows the
+    error message.
+    \item In both cases, the button is re-enabled in the \code{finally} block.
+\end{enumerate}
+
+\section{PdfAdapter}
+
+\file{PdfAdapter.kt} is a \code{RecyclerView.Adapter} that is shared between
+\code{MainActivity} (read-only) and \code{PdfLibraryActivity} (full). It
+accepts three optional callback parameters:
+
+\begin{lstlisting}[language=Kotlin,caption={PdfAdapter constructor}]
+class PdfAdapter(
+    private val items:     List<File>,
+    private val onOpen:    (File) -> Unit,
+    private val onDelete:  ((File) -> Unit)? = null,
+    private val onAnalyze: ((File) -> Unit)? = null
+)
+\end{lstlisting}
+
+When a callback is \code{null}, its corresponding UI element is set to
+\code{View.GONE}. This means the same adapter drives both the home screen's
+read-only recent list (no delete, no analyze) and the full library (with both).
+
+\section{Analysis Data Models}
+
+\file{AnalysisModels.kt} defines the data classes that mirror the JSON
+structure returned by the Rust backend:
+
+\begin{lstlisting}[language=Kotlin,caption={AnalysisModels.kt}]
+data class Medicine(
+    val name:      String,
+    val dose:      String?,
+    val frequency: String?,
+    val duration:  String?,
+    val route:     String?
+)
+
+data class Treatment(
+    val name:     String,
+    val area:     String?,
+    val sessions: String?,
+    val notes:    String?
+)
+
+data class AnalysisResult(
+    val medicines:  List<Medicine>,
+    val treatments: List<Treatment>
+)
+
+class AnalysisException(message: String) : Exception(message)
+\end{lstlisting}
+
+Each model has a \code{toDisplayString()} function that formats data into a
+pipe-separated string (\code{"name|detail1 · detail2"}) used by
+\code{AnalysisResultBottomSheet} to split name from details for display.
+
+\section{AnalysisService}
+
+\file{AnalysisService.kt} is a Kotlin \code{object} (singleton) that handles
+all HTTP communication with the backend. It uses OkHttp3 with these timeouts:
+
+\begin{longtable}{>{\bfseries}p{4cm} p{8cm}}
+\toprule
+Timeout & Value \\
+\midrule
+\endhead
+Connect timeout & 30 seconds \\
+Read timeout & 120 seconds (watsonx.ai calls can take up to 60s) \\
+Write timeout & 60 seconds \\
+\bottomrule
+\end{longtable}
+
+The \code{analyze(file: File)} suspend function:
+\begin{enumerate}
+    \item Builds a \code{MultipartBody} with the PDF file in a field named \code{pdf}.
+    \item Adds the \code{X-App-Token} header using \code{BuildConfig.APP\_SECRET\_KEY}.
+    \item POSTs to \code{BuildConfig.BACKEND\_URL + "/analyze-pdf"}.
+    \item On HTTP error, extracts the \code{"error"} field from the JSON response body.
+    \item On success, calls \code{parseResult()} which uses \code{org.json.JSONObject}
+    (built into Android, no extra dependency) to deserialize the response.
+\end{enumerate}
+
+\section{AnalysisResultBottomSheet}
+
+\file{AnalysisResultBottomSheet.kt} is a \code{BottomSheetDialogFragment} that
+slides up from the bottom of the screen over the PDF Library. It receives the
+analysis result via a \code{Bundle} (not a direct object reference, since
+Fragments must survive configuration changes).
+
+The bottom sheet layout (\file{bottom\_sheet\_analysis.xml}) contains:
+\begin{itemize}
+    \item A drag handle bar at the top
+    \item A bold title: ``Analysis Results''
+    \item A ``MEDICINES'' section header with a \code{RecyclerView}
+    \item A ``TREATMENTS'' section header with a \code{RecyclerView}
+    \item ``None found in this document'' text views (shown when a list is empty)
+\end{itemize}
+
+Each section uses \code{AnalysisItemAdapter}, which renders cards with a bold
+name and an optional detail subtitle.
+
+\section{AndroidManifest.xml}
+
+The manifest declares the following:
+
+\begin{lstlisting}[language=XML,caption={Key manifest declarations}]
+<uses-permission android:name="android.permission.INTERNET"/>
+
+<!-- LoginActivity: exported=true, is the LAUNCHER -->
+<!-- MainActivity: exported=false -->
+<!-- UserSettingsActivity: exported=false,
+         parentActivityName=".MainActivity" -->
+<!-- PdfScanActivity: exported=false,
+         parentActivityName=".MainActivity" -->
+<!-- PdfLibraryActivity: exported=false,
+         parentActivityName=".MainActivity" -->
+
+<!-- FileProvider for sharing local PDFs with external viewers -->
+<provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.provider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/file_provider_paths"/>
+</provider>
+\end{lstlisting}
+
+The \code{FileProvider} allows the app to share its private PDF files with
+external viewer apps (e.g. Adobe Acrobat) using a \code{content://} URI
+instead of a \code{file://} URI, which is required since Android 7.0.
+
+% ============================================================
+\chapter{Rust Backend Service}
+% ============================================================
+
+\section{Overview}
+
+The backend is a Rust web server built with the Axum framework. It exposes
+two HTTP endpoints:
+
+\begin{itemize}
+    \item \api{GET /health} --- Returns \code{\{"status":"ok"\}} with HTTP 200.
+    Used to verify the server is running.
+    \item \api{POST /analyze-pdf} --- Accepts a PDF via multipart upload,
+    calls the watsonx.ai pipeline, and returns JSON with extracted medicines
+    and treatments.
+\end{itemize}
+
+The server binds to \code{127.0.0.1:3000} (localhost only). It is never
+directly reachable from the internet --- all external traffic goes through
+Nginx (for port-forwarding setups) or Cloudflare Tunnel.
+
+\section{Dependencies (Cargo.toml)}
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Crate & Purpose \\
+\midrule
+\endhead
+axum 0.7 & Async web framework with routing and extractors \\
+tokio 1 (full) & Async runtime (threads, timers, I/O) \\
+tower / tower-http & Middleware: request size limits, tracing \\
+reqwest 0.12 (rustls-tls) & HTTP client for watsonx.ai API calls; pure-Rust TLS \\
+serde / serde\_json & JSON serialization and deserialization \\
+dotenvy & Load .env file at startup \\
+thiserror & Derive macro for error types \\
+tracing + tracing-subscriber & Structured JSON logging (outputs to journald) \\
+chrono & Token expiry time calculation \\
+zeroize & Zero-out secrets in memory before deallocation \\
+base64 0.22 & Base64-encode PDF bytes for the Chat API request \\
+\bottomrule
+\end{longtable}
+
+\subsection{Release Profile}
+
+The \code{[profile.release]} section in \file{Cargo.toml} is configured for
+maximum security and minimal binary size:
+
+\begin{lstlisting}[language=,caption={Release profile settings}]
+opt-level     = 3      # Maximum optimisation
+lto           = true   # Link-time optimisation (smaller, faster binary)
+codegen-units = 1      # Single compilation unit (best LTO)
+strip         = true   # Strip debug symbols from final binary
+panic         = "abort" # No stack unwinding (smaller, no panic hygiene risk)
+\end{lstlisting}
+
+\section{Configuration (config.rs)}
+
+All configuration is loaded from environment variables at startup. The server
+panics immediately with a descriptive message if any required variable is
+missing, preventing a half-configured server from running silently.
+
+\begin{longtable}{>{\ttfamily}p{5cm} >{\bfseries}p{2cm} p{5cm}}
+\toprule
+\normalfont\bfseries Variable & Required & Description \\
+\midrule
+\endhead
+WATSONX\_API\_KEY & Yes & IBM Cloud API key \\
+WATSONX\_PROJECT\_ID & Yes & watsonx.ai project UUID \\
+WATSONX\_REGION & Yes & IBM Cloud region (e.g. us-south) \\
+APP\_SECRET\_KEY & Yes & Shared secret for X-App-Token auth \\
+BIND\_ADDR & No & Default: 127.0.0.1:3000 \\
+MAX\_PDF\_BYTES & No & Default: 10\,485\,760 (10 MB) \\
+RUST\_LOG & No & Default: info \\
+\bottomrule
+\end{longtable}
+
+\subsection{ZeroizingString}
+
+Sensitive values (\code{WATSONX\_API\_KEY} and \code{APP\_SECRET\_KEY}) are
+stored in a custom \code{ZeroizingString} type. Its \code{Drop} implementation
+overwrites the string's byte buffer with zeros before the memory is freed,
+preventing secrets from lingering in process memory after use.
+
+\code{ZeroizingString} also implements \code{Debug} to print \code{[REDACTED]},
+so secrets can never appear in log output.
+
+\section{IAM Token Manager (watsonx/auth.rs)}
+
+IBM's watsonx.ai REST API requires a bearer token obtained from the IBM Cloud
+Identity and Access Management (IAM) service. These tokens expire after
+3600 seconds (1 hour).
+
+The \code{TokenManager} handles this transparently:
+
+\begin{enumerate}
+    \item On first use, it exchanges the IBM API key for a bearer token by
+    POSTing to \code{https://iam.cloud.ibm.com/identity/token}.
+    \item The token and its expiry time are cached in memory behind an
+    \code{Arc<RwLock<Option<CachedToken>>>}.
+    \item On every subsequent call to \code{bearer\_token()}, it checks whether
+    the token expires within the next 5 minutes.
+    \item If a refresh is needed, it uses a write lock to fetch a new token.
+    A double-check pattern prevents multiple concurrent tasks from each
+    triggering a redundant refresh.
+\end{enumerate}
+
+\begin{lstlisting}[language=Rust,caption={IAM token exchange endpoint}]
+POST https://iam.cloud.ibm.com/identity/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ibm:params:oauth:grant-type:apikey&apikey=<WATSONX_API_KEY>
+\end{lstlisting}
+
+\section{watsonx.ai Extraction Pipeline (watsonx/extraction.rs)}
+
+The extraction pipeline is a single function call to the watsonx.ai Chat API.
+The PDF bytes are base64-encoded and sent as a document attachment directly
+in the chat message.
+
+\subsection{Why Base64 in the Chat API?}
+
+The original design called for the watsonx.ai Text Extraction API
+(\code{/ml/v1/text/extractions}), which provides OCR and structured document
+parsing. However, that API is \textbf{asynchronous} and requires files to be
+pre-uploaded to IBM Cloud Object Storage, adding significant complexity and
+cost. The inline variant (\code{/ml/v1/text/extractions\_inline}) referenced
+in some early documentation does not exist on the standard IBM Cloud endpoint.
+
+Instead, the backend uses the \textbf{Chat API} with the Mistral Large model,
+which accepts base64-encoded document content directly in the message payload.
+This is a simpler, synchronous, single-request approach that avoids the need
+for a Cloud Object Storage bucket.
+
+\subsection{The API Request}
+
+\begin{lstlisting}[language=,caption={Chat API request structure}]
+POST https://<region>.ml.cloud.ibm.com/ml/v1/text/chat?version=2024-10-18
+Authorization: Bearer <IAM_TOKEN>
+Content-Type: application/json
+
+{
+  "model_id": "mistralai/mistral-large",
+  "project_id": "<WATSONX_PROJECT_ID>",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You are a precise medical data extraction assistant. ..."
+    },
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Extract all medicines and treatments ... return JSON only"
+        },
+        {
+          "type": "image_url",
+          "image_url": {
+            "url": "data:application/pdf;base64,<BASE64_ENCODED_PDF>"
+          }
+        }
+      ]
+    }
+  ],
+  "parameters": {
+    "max_new_tokens": 2048,
+    "temperature": 0.0
+  }
+}
+\end{lstlisting}
+
+\subsection{Prompt Design}
+
+The system prompt instructs the model to:
+\begin{itemize}
+    \item Act as a \textit{precise} medical data extraction assistant
+    \item \textit{Never invent data} --- if a field is not in the document, use \code{null}
+    \item Respond \textit{only} with a valid JSON object (no explanation, no markdown)
+\end{itemize}
+
+The user prompt requests a specific JSON schema:
+
+\begin{lstlisting}[language=json,caption={Expected JSON output schema}]
+{
+  "medicines": [
+    {
+      "name":      "string",
+      "dose":      "string or null",
+      "frequency": "string or null",
+      "duration":  "string or null",
+      "route":     "string or null"
+    }
+  ],
+  "treatments": [
+    {
+      "name":     "string",
+      "area":     "string or null",
+      "sessions": "string or null",
+      "notes":    "string or null"
+    }
+  ]
+}
+\end{lstlisting}
+
+\code{temperature: 0.0} ensures the model produces deterministic output ---
+critical for a medical data application where consistency matters.
+
+The backend also strips Markdown code fences (\code{```json ... ```}) from
+the response before JSON parsing, since some model responses include them
+despite the prompt instruction.
+
+\section{Request Handler (routes/analyze.rs)}
+
+The \api{POST /analyze-pdf} handler performs these validation steps in order:
+
+\begin{enumerate}
+    \item \textbf{Authentication} --- Checks the \code{X-App-Token} header using
+    constant-time byte comparison to prevent timing-based attacks. Returns
+    HTTP 401 if the token is missing or wrong.
+
+    \item \textbf{Multipart parsing} --- Reads the multipart body looking for
+    a field named \code{pdf}. Returns HTTP 400 if the field is missing or the
+    body is malformed.
+
+    \item \textbf{Size check} --- Enforces the \code{MAX\_PDF\_BYTES} limit
+    (default 10 MB). Returns HTTP 413 if exceeded.
+
+    \item \textbf{PDF magic bytes check} --- Verifies the file starts with
+    \code{\%PDF-}. Returns HTTP 422 if the uploaded file is not a valid PDF.
+
+    \item \textbf{watsonx.ai pipeline} --- Calls \code{analyze\_pdf()}. Maps
+    errors to appropriate HTTP status codes:
+    \begin{itemize}
+        \item Empty document $\rightarrow$ HTTP 422
+        \item IAM auth failure $\rightarrow$ HTTP 502
+        \item Any other error $\rightarrow$ HTTP 502
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Constant-Time Comparison}
+
+The token comparison uses a custom function instead of Rust's \code{==} operator:
+
+\begin{lstlisting}[language=Rust,caption={Timing-attack-resistant token comparison}]
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() { return false; }
+    a.iter().zip(b.iter())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+\end{lstlisting}
+
+Standard string equality short-circuits on the first differing byte. An attacker
+could measure how long the comparison takes and deduce the correct token one
+byte at a time. The XOR-fold approach always processes all bytes in constant
+time regardless of where the strings differ.
+
+% ============================================================
+\chapter{Infrastructure and Deployment}
+% ============================================================
+
+\section{Virtual Machine}
+
+The backend runs on a QEMU/KVM virtual machine identified as:
+
+\begin{itemize}
+    \item \textbf{Operating System}: Debian 13 (``Trixie'')
+    \item \textbf{Hypervisor}: QEMU/KVM (product: Standard PC Q35 + ICH9, 2009)
+    \item \textbf{Location}: Running on a personal computer at a home network
+    \item \textbf{Network}: Behind a home router (no direct public IP on the VM)
+\end{itemize}
+
+\section{Cloudflare Tunnel}
+
+Because the VM is behind a home router without port forwarding, a Cloudflare
+Tunnel is used to expose the backend to the internet over HTTPS without
+requiring any router configuration or domain purchase.
+
+\subsection{How it Works}
+
+\code{cloudflared} is a lightweight daemon that establishes an outbound
+encrypted connection from the VM to Cloudflare's edge network. Cloudflare
+assigns a public \code{*.trycloudflare.com} subdomain. When the Android app
+makes a request to that URL, it goes:
+
+\begin{enumerate}
+    \item Android app $\rightarrow$ Cloudflare edge (HTTPS, TLS terminated by Cloudflare)
+    \item Cloudflare edge $\rightarrow$ \code{cloudflared} daemon on the VM (via QUIC)
+    \item \code{cloudflared} daemon $\rightarrow$ \code{http://127.0.0.1:3000} (the Rust backend)
+\end{enumerate}
+
+\subsection{Limitations of the Free Tier}
+
+\begin{warningbox}[Tunnel URL Changes on Restart]
+The free temporary tunnel (without a Cloudflare account) generates a
+\textbf{new random URL every time the tunnel restarts or the VM reboots}.
+When this happens, \code{BACKEND\_URL} in \file{app/build.gradle} must be
+updated and the Android app must be rebuilt and reinstalled.
+\end{warningbox}
+
+\subsection{Systemd Service}
+
+\code{cloudflared} is installed as a systemd service so it starts automatically
+with the VM and restarts on failure:
+
+\begin{lstlisting}[language=,caption={/etc/systemd/system/cloudflared-tunnel.service}]
+[Unit]
+Description=Cloudflare Tunnel for Jeltia Backend
+After=network-online.target jeltia-backend.service
+Requires=jeltia-backend.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/cloudflared tunnel \
+    --url http://127.0.0.1:3000 --no-autoupdate
+Restart=always
+RestartSec=10s
+StandardOutput=journal
+
+[Install]
+WantedBy=multi-user.target
+\end{lstlisting}
+
+The current tunnel URL can always be retrieved with:
+\begin{lstlisting}[language=bash]
+journalctl -u cloudflared-tunnel | grep trycloudflare.com
+\end{lstlisting}
+
+\section{Backend Systemd Service}
+
+The Rust binary runs as the \code{jeltia} system user --- a non-login,
+no-home-directory account created specifically for this service:
+
+\begin{lstlisting}[language=bash,caption={Creating the service user}]
+useradd --system --no-create-home --shell /usr/sbin/nologin jeltia
+\end{lstlisting}
+
+The systemd unit includes extensive security hardening directives:
+
+\begin{longtable}{>{\ttfamily}p{5.5cm} p{7cm}}
+\toprule
+\normalfont\bfseries Directive & Effect \\
+\midrule
+\endhead
+NoNewPrivileges=true & Process cannot gain elevated privileges \\
+ProtectSystem=strict & Filesystem is read-only except /tmp and /var \\
+PrivateTmp=true & Private /tmp directory, isolated from other processes \\
+ProtectHome=true & Cannot read /home directories \\
+ProtectKernelModules=true & Cannot load kernel modules \\
+ProtectKernelTunables=true & Cannot write kernel variables \\
+ProtectControlGroups=true & Cannot modify cgroups \\
+CapabilityBoundingSet= & All Linux capabilities removed \\
+RestrictAddressFamilies= & Only IPv4, IPv6, Unix sockets allowed \\
+\bottomrule
+\end{longtable}
+
+\subsection{File Permissions}
+
+\begin{lstlisting}[language=bash,caption={Deployment file permissions}]
+# Binary: executable by root and jeltia group only
+chown root:jeltia /opt/jeltia/jeltia-backend
+chmod 750 /opt/jeltia/jeltia-backend
+
+# .env secrets: readable by root and jeltia group only
+chown root:jeltia /opt/jeltia/.env
+chmod 640 /opt/jeltia/.env
+\end{lstlisting}
+
+\section{Nginx Configuration}
+
+Although Cloudflare Tunnel is used for the current deployment (eliminating the
+need for a TLS certificate on the server), an Nginx reverse proxy configuration
+(\file{nginx/jeltia.conf}) is included for use in environments where direct
+HTTPS is preferred (e.g. a VPS with a public IP and a domain name).
+
+The configuration provides:
+\begin{itemize}
+    \item HTTP $\rightarrow$ HTTPS redirect
+    \item TLS 1.2 and 1.3 only (TLS 1.0/1.1 disabled)
+    \item OCSP stapling
+    \item Security headers: HSTS (2 years), \code{X-Content-Type-Options: nosniff},
+    \code{X-Frame-Options: DENY}, \code{Referrer-Policy: no-referrer},
+    \code{Content-Security-Policy: default-src 'none'}
+    \item Proxy timeouts of 120 seconds to match watsonx.ai processing time
+    \item Block access to hidden files (e.g. \code{.env})
+\end{itemize}
+
+\section{Firewall}
+
+\code{ufw} (Uncomplicated Firewall) is installed and configured to allow only:
+\begin{itemize}
+    \item Port 22/TCP --- SSH
+    \item Port 80/TCP --- HTTP (redirected to HTTPS by Nginx)
+    \item Port 443/TCP --- HTTPS
+\end{itemize}
+
+Port 3000 (the backend) is \textbf{not} exposed. It binds to \code{127.0.0.1}
+only, so it is unreachable from the network even if the firewall were disabled.
+
+% ============================================================
+\chapter{Security Design}
+% ============================================================
+
+\section{Threat Model}
+
+The application handles medical documents which may contain sensitive patient
+information. The following threats were considered:
+
+\begin{longtable}{>{\bfseries}p{4cm} p{9cm}}
+\toprule
+Threat & Mitigation \\
+\midrule
+\endhead
+API key theft & Key stored only in \code{/opt/jeltia/.env} (mode 640); never in source code, never in APK; zeroed in memory after use \\
+Backend impersonation & \code{X-App-Token} shared secret; constant-time comparison \\
+Timing attacks on auth & XOR-fold constant-time comparison (see Section 3.5.1) \\
+Malicious file upload & PDF magic bytes check; 10 MB size limit; multipart validation \\
+Privilege escalation & Backend runs as \code{jeltia} user (no login shell, no home dir); all systemd hardening directives applied \\
+Data exfiltration via logs & Structured logs never include PDF content, user data, or secret values; \code{ZeroizingString} prevents secret logging \\
+OpenSSL CVEs & \code{rustls} used throughout (pure-Rust TLS) --- no OpenSSL dependency \\
+Cleartext HTTP & Android enforces HTTPS; Cloudflare Tunnel provides TLS termination \\
+Back-stack bypass & \code{LoginActivity} calls \code{finish()} on login; logout uses \code{FLAG\_ACTIVITY\_CLEAR\_TASK} \\
+\bottomrule
+\end{longtable}
+
+\section{Data Storage}
+
+PDF files are stored in the app's private internal storage at
+\code{/data/data/com.jeltia.app/files/pdfs/}. This directory is:
+\begin{itemize}
+    \item Not accessible to other apps (Android sandboxing)
+    \item Not accessible to the user without root access
+    \item Deleted when the app is uninstalled
+\end{itemize}
+
+No PDF content is stored on the backend. The backend receives the file, sends
+it to watsonx.ai, and returns the result. Nothing is written to disk on the server.
+
+% ============================================================
+\chapter{Known Limitations and Future Work}
+% ============================================================
+
+\section{Current Limitations}
+
+\begin{enumerate}
+    \item \textbf{No persistent user authentication} --- The login screen
+    accepts any non-empty user number. There is no password, no session token,
+    and no backend verification. This is a placeholder for future authentication.
+
+    \item \textbf{No data persistence for settings} --- Display name and profile
+    photo in \code{UserSettingsActivity} are session-only and lost on app restart.
+
+    \item \textbf{Cloudflare tunnel URL changes on restart} --- The free
+    temporary tunnel generates a new URL each time it restarts, requiring a
+    manual app rebuild. A paid Cloudflare account with a named tunnel and a
+    domain name would provide a permanent URL.
+
+    \item \textbf{PDF size limit} --- The 10 MB limit may be insufficient for
+    large scanned medical records. This can be increased in \code{MAX\_PDF\_BYTES}.
+
+    \item \textbf{No dark mode} --- The app uses a \code{DayNight} Material theme
+    but all colour resources are defined only for light mode. No
+    \file{values-night/} directory exists.
+
+    \item \textbf{Mistral Large vision support} --- The Chat API accepts
+    base64-encoded documents via the \code{image\_url} field. If Mistral Large
+    on the user's plan does not support document vision, the extraction will
+    fail. A fallback using a client-side PDF text extraction library would
+    make the system more robust.
+
+    \item \textbf{Navigation Options 3--5} --- These drawer items have no
+    implementation yet. They are labelled as placeholders.
+
+    \item \textbf{Deprecated onBackPressed()} --- \code{MainActivity} uses the
+    deprecated \code{onBackPressed()} method. The modern replacement is
+    \code{OnBackPressedDispatcher} (available from API 33).
+\end{enumerate}
+
+\section{Suggested Future Improvements}
+
+\begin{itemize}
+    \item Implement real user authentication (IBM App ID or similar)
+    \item Persist user settings with \code{SharedPreferences} or a local database
+    \item Add dark mode colour variants (\file{res/values-night/colors.xml})
+    \item Move to a stable Cloudflare named tunnel with a custom domain
+    \item Add Watson Knowledge Studio for domain-specific medical NLP
+    \item Add watsonx Orchestrate for multi-step workflows (extract $\rightarrow$
+    check interactions $\rightarrow$ notify)
+    \item Implement pagination in the PDF library for large collections
+    \item Add a search/filter bar to the PDF library
+    \item Store analysis results locally so they don't require re-analysis
+\end{itemize}
+
+% ============================================================
+\chapter{Quick Reference}
+% ============================================================
+
+\section{Useful Commands on the VM}
+
+\begin{lstlisting}[language=bash,caption={Daily operations on the Debian VM}]
+# Check backend status
+systemctl status jeltia-backend
+
+# View live backend logs
+journalctl -u jeltia-backend -f
+
+# Get the current Cloudflare tunnel URL
+journalctl -u cloudflared-tunnel | grep trycloudflare.com
+
+# Restart the backend after a code update
+systemctl stop jeltia-backend
+cp target/release/jeltia-backend /opt/jeltia/
+systemctl start jeltia-backend
+
+# Test the backend health endpoint
+curl https://<tunnel-url>/health
+
+# Test the analyze endpoint
+curl -X POST https://<tunnel-url>/analyze-pdf \
+  -H "X-App-Token: <APP_SECRET_KEY>" \
+  -F "pdf=@/path/to/test.pdf"
+\end{lstlisting}
+
+\section{Rebuilding the Backend}
+
+\begin{lstlisting}[language=bash,caption={Build and deploy new backend binary}]
+cd /home/endmin/Jeltia/Jeltia/backend
+cargo build --release
+sudo systemctl stop jeltia-backend
+sudo cp target/release/jeltia-backend /opt/jeltia/
+sudo systemctl start jeltia-backend
+\end{lstlisting}
+
+\section{Updating the Tunnel URL in the Android App}
+
+When the tunnel URL changes, update \file{app/build.gradle}:
+
+\begin{lstlisting}[language=,caption={Update BACKEND\_URL in app/build.gradle}]
+buildConfigField "String", "BACKEND_URL",
+    '"https://new-tunnel-url.trycloudflare.com"'
+\end{lstlisting}
+
+Then in Android Studio: \textbf{Build $\rightarrow$ Rebuild Project $\rightarrow$ Run}.
+
+\section{Environment Variables Summary}
+
+\begin{lstlisting}[language=bash,caption={/opt/jeltia/.env — complete template}]
+# IBM watsonx.ai credentials
+WATSONX_API_KEY=<your IBM Cloud API key>
+WATSONX_PROJECT_ID=<your watsonx.ai project UUID>
+WATSONX_REGION=<us-south | eu-de | eu-gb | jp-tok | au-syd>
+
+# Server binding
+BIND_ADDR=127.0.0.1:3000
+
+# Maximum PDF size in bytes (10 MB = 10485760)
+MAX_PDF_BYTES=10485760
+
+# Shared secret -- must match BuildConfig.APP_SECRET_KEY in Android app
+# Generate with: openssl rand -hex 32
+APP_SECRET_KEY=<64-hex-character random string>
+
+# Log level
+RUST_LOG=info
+\end{lstlisting}
+
+\vfill
+\begin{center}
+\rule{0.5\linewidth}{0.4pt}\\[0.3cm]
+{\small Jeltia Project Technical Documentation --- IBM Course 2026}
+\end{center}
+
+\end{document}

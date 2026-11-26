@@ -3201,6 +3201,7 @@ id bounce
 id bounceBoth
 id bounceEnd
 id bounceStart
+id btnAnalyze
 id btnLogin
 id btnSaveSettings
 id btnSelectPdf
@@ -3484,7 +3485,9 @@ id progress_horizontal
 id radio
 id ratio
 id rectangles
+id recyclerMedicines
 id recyclerRecentPdfs
+id recyclerTreatments
 id recyclerViewPdfs
 id report_drawn
 id reverseSawtooth
@@ -3604,11 +3607,15 @@ id transition_position
 id transition_scene_layoutid_cache
 id transition_transform
 id triangle
+id tvAnalysisItemDetails
+id tvAnalysisItemName
 id tvAppName
 id tvChangePhotoHint
 id tvEmpty
 id tvNavUserName
 id tvNavUserNumber
+id tvNoMedicines
+id tvNoTreatments
 id tvPageSubtitle
 id tvPageTitle
 id tvPdfMeta
@@ -3757,6 +3764,8 @@ layout activity_main
 layout activity_pdf_library
 layout activity_pdf_scan
 layout activity_user_settings
+layout analysis_item
+layout bottom_sheet_analysis
 layout custom_dialog
 layout design_bottom_navigation_item
 layout design_bottom_sheet_dialog
@@ -3869,6 +3878,12 @@ string abc_searchview_description_voice
 string abc_shareactionprovider_share_with
 string abc_shareactionprovider_share_with_application
 string abc_toolbar_collapse_description
+string analysis_analyzing
+string analysis_error
+string analysis_medicines
+string analysis_none_found
+string analysis_title
+string analysis_treatments
 string androidx_startup
 string app_name
 string appbar_scrolling_view_behavior
@@ -4024,6 +4039,7 @@ string path_password_eye
 string path_password_eye_mask_strike_through
 string path_password_eye_mask_visible
 string path_password_strike_through
+string pdf_btn_analyze
 string pdf_delete_desc
 string pdf_deleted
 string pdf_empty_state

@@ -1,0 +1,56 @@
+\babel@toc {english}{}\relax 
+\contentsline {chapter}{\numberline {1}Project Overview}{3}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Purpose}{3}{section.1.1}%
+\contentsline {section}{\numberline {1.2}High-Level Architecture}{3}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Why These Technology Choices}{4}{section.1.3}%
+\contentsline {chapter}{\numberline {2}Android Application}{5}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Application Structure}{5}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}Activity Hierarchy}{5}{subsection.2.1.1}%
+\contentsline {section}{\numberline {2.2}Dependencies (app/build.gradle)}{5}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}Build Configuration Fields}{6}{subsection.2.2.1}%
+\contentsline {section}{\numberline {2.3}LoginActivity}{6}{section.2.3}%
+\contentsline {section}{\numberline {2.4}MainActivity}{6}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Navigation Drawer Menu Items}{7}{subsection.2.4.1}%
+\contentsline {section}{\numberline {2.5}UserSettingsActivity}{7}{section.2.5}%
+\contentsline {section}{\numberline {2.6}PdfScanActivity}{7}{section.2.6}%
+\contentsline {section}{\numberline {2.7}PdfLibraryActivity}{8}{section.2.7}%
+\contentsline {subsection}{\numberline {2.7.1}Analyze Button Behaviour}{8}{subsection.2.7.1}%
+\contentsline {section}{\numberline {2.8}PdfAdapter}{8}{section.2.8}%
+\contentsline {section}{\numberline {2.9}Analysis Data Models}{9}{section.2.9}%
+\contentsline {section}{\numberline {2.10}AnalysisService}{9}{section.2.10}%
+\contentsline {section}{\numberline {2.11}AnalysisResultBottomSheet}{10}{section.2.11}%
+\contentsline {section}{\numberline {2.12}AndroidManifest.xml}{10}{section.2.12}%
+\contentsline {chapter}{\numberline {3}Rust Backend Service}{12}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Overview}{12}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Dependencies (Cargo.toml)}{12}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}Release Profile}{13}{subsection.3.2.1}%
+\contentsline {section}{\numberline {3.3}Configuration (config.rs)}{13}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}ZeroizingString}{13}{subsection.3.3.1}%
+\contentsline {section}{\numberline {3.4}IAM Token Manager (watsonx/auth.rs)}{13}{section.3.4}%
+\contentsline {section}{\numberline {3.5}watsonx.ai Extraction Pipeline (watsonx/extraction.rs)}{14}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Why Base64 in the Chat API?}{14}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}The API Request}{14}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Prompt Design}{15}{subsection.3.5.3}%
+\contentsline {section}{\numberline {3.6}Request Handler (routes/analyze.rs)}{16}{section.3.6}%
+\contentsline {subsection}{\numberline {3.6.1}Constant-Time Comparison}{16}{subsection.3.6.1}%
+\contentsline {chapter}{\numberline {4}Infrastructure and Deployment}{17}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Virtual Machine}{17}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Cloudflare Tunnel}{17}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}How it Works}{17}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Limitations of the Free Tier}{18}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}Systemd Service}{18}{subsection.4.2.3}%
+\contentsline {section}{\numberline {4.3}Backend Systemd Service}{18}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}File Permissions}{19}{subsection.4.3.1}%
+\contentsline {section}{\numberline {4.4}Nginx Configuration}{19}{section.4.4}%
+\contentsline {section}{\numberline {4.5}Firewall}{19}{section.4.5}%
+\contentsline {chapter}{\numberline {5}Security Design}{21}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Threat Model}{21}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Data Storage}{21}{section.5.2}%
+\contentsline {chapter}{\numberline {6}Known Limitations and Future Work}{23}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Current Limitations}{23}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Suggested Future Improvements}{23}{section.6.2}%
+\contentsline {chapter}{\numberline {7}Quick Reference}{25}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Useful Commands on the VM}{25}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Rebuilding the Backend}{25}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Updating the Tunnel URL in the Android App}{26}{section.7.3}%
+\contentsline {section}{\numberline {7.4}Environment Variables Summary}{26}{section.7.4}%

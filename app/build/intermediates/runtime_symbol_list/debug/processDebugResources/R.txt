@@ -3200,6 +3200,7 @@ int id bounce 0x7f08005f
 int id bounceBoth 0x7f080060
 int id bounceEnd 0x7f080061
 int id bounceStart 0x7f080062
+int id btnAnalyze 0x7f080219
 int id btnLogin 0x7f080063
 int id btnSaveSettings 0x7f080064
 int id btnSelectPdf 0x7f080214
@@ -3483,7 +3484,9 @@ int id progress_horizontal 0x7f080178
 int id radio 0x7f080179
 int id ratio 0x7f08017a
 int id rectangles 0x7f08017b
+int id recyclerMedicines 0x7f08021a
 int id recyclerRecentPdfs 0x7f080217
+int id recyclerTreatments 0x7f08021b
 int id recyclerViewPdfs 0x7f08017c
 int id report_drawn 0x7f08017d
 int id reverseSawtooth 0x7f08017e
@@ -3603,11 +3606,15 @@ int id transition_position 0x7f0801ef
 int id transition_scene_layoutid_cache 0x7f0801f0
 int id transition_transform 0x7f0801f1
 int id triangle 0x7f0801f2
+int id tvAnalysisItemDetails 0x7f08021c
+int id tvAnalysisItemName 0x7f08021d
 int id tvAppName 0x7f0801f3
 int id tvChangePhotoHint 0x7f0801f4
 int id tvEmpty 0x7f0801f5
 int id tvNavUserName 0x7f0801f6
 int id tvNavUserNumber 0x7f0801f7
+int id tvNoMedicines 0x7f08021e
+int id tvNoTreatments 0x7f08021f
 int id tvPageSubtitle 0x7f0801f8
 int id tvPageTitle 0x7f0801f9
 int id tvPdfMeta 0x7f0801fa
@@ -3756,6 +3763,8 @@ int layout activity_main 0x7f0b001d
 int layout activity_pdf_library 0x7f0b001e
 int layout activity_pdf_scan 0x7f0b0071
 int layout activity_user_settings 0x7f0b001f
+int layout analysis_item 0x7f0b0072
+int layout bottom_sheet_analysis 0x7f0b0073
 int layout custom_dialog 0x7f0b0020
 int layout design_bottom_navigation_item 0x7f0b0021
 int layout design_bottom_sheet_dialog 0x7f0b0022
@@ -3868,6 +3877,12 @@ int string abc_searchview_description_voice 0x7f100017
 int string abc_shareactionprovider_share_with 0x7f100018
 int string abc_shareactionprovider_share_with_application 0x7f100019
 int string abc_toolbar_collapse_description 0x7f10001a
+int string analysis_analyzing 0x7f1000d7
+int string analysis_error 0x7f1000d8
+int string analysis_medicines 0x7f1000d9
+int string analysis_none_found 0x7f1000da
+int string analysis_title 0x7f1000db
+int string analysis_treatments 0x7f1000dc
 int string androidx_startup 0x7f10001b
 int string app_name 0x7f10001c
 int string appbar_scrolling_view_behavior 0x7f10001d
@@ -4023,6 +4038,7 @@ int string path_password_eye 0x7f1000ad
 int string path_password_eye_mask_strike_through 0x7f1000ae
 int string path_password_eye_mask_visible 0x7f1000af
 int string path_password_strike_through 0x7f1000b0
+int string pdf_btn_analyze 0x7f1000dd
 int string pdf_delete_desc 0x7f1000b1
 int string pdf_deleted 0x7f1000b2
 int string pdf_empty_state 0x7f1000b3

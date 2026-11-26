@@ -6,23 +6,32 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import java.io.File
-import java.text.CharacterIterator
-import java.text.StringCharacterIterator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 class PdfAdapter(
-    private val items: List<File>,
-    private val onOpen: (File) -> Unit,
-    private val onDelete: ((File) -> Unit)? = null   // null = hide delete button
+    private val items: MutableList<File>,
+    private val onOpen:     (File) -> Unit,
+    private val onDelete:   ((File) -> Unit)? = null,  // null = hide delete button
+    private val onAnalyze:  ((File) -> Unit)? = null   // null = hide analyze button
 ) : RecyclerView.Adapter<PdfAdapter.ViewHolder>() {
 
+    /** Positions currently being analyzed — their Analyze button is disabled. */
+    private val analyzingPositions = mutableSetOf<Int>()
+
+    fun setAnalyzing(position: Int, analyzing: Boolean) {
+        if (analyzing) analyzingPositions.add(position) else analyzingPositions.remove(position)
+        notifyItemChanged(position)
+    }
+
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvName: TextView   = view.findViewById(R.id.tvPdfName)
-        val tvMeta: TextView   = view.findViewById(R.id.tvPdfMeta)
-        val ivDelete: ImageView = view.findViewById(R.id.ivDelete)
+        val tvName:     TextView      = view.findViewById(R.id.tvPdfName)
+        val tvMeta:     TextView      = view.findViewById(R.id.tvPdfMeta)
+        val ivDelete:   ImageView     = view.findViewById(R.id.ivDelete)
+        val btnAnalyze: MaterialButton = view.findViewById(R.id.btnAnalyze)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -36,27 +45,39 @@ class PdfAdapter(
         holder.tvName.text = file.nameWithoutExtension
         holder.tvMeta.text = "${humanReadableSize(file.length())}  ·  ${formatDate(file.lastModified())}"
         holder.itemView.setOnClickListener { onOpen(file) }
+
+        // Delete button
         if (onDelete != null) {
             holder.ivDelete.visibility = View.VISIBLE
             holder.ivDelete.setOnClickListener { onDelete.invoke(file) }
         } else {
             holder.ivDelete.visibility = View.GONE
         }
+
+        // Analyze button
+        if (onAnalyze != null) {
+            holder.btnAnalyze.visibility = View.VISIBLE
+            holder.btnAnalyze.isEnabled = position !in analyzingPositions
+            holder.btnAnalyze.setOnClickListener { onAnalyze.invoke(file) }
+        } else {
+            holder.btnAnalyze.visibility = View.GONE
+        }
     }
 
     override fun getItemCount(): Int = items.size
 
-    // ── Formatting helpers ────────────────────────────────────────────────
+    // ── Formatting helpers ────────────────────────────────────────────────────
 
     private fun humanReadableSize(bytes: Long): String {
         if (bytes < 1024) return "$bytes B"
         var value = bytes.toDouble()
-        val ci: CharacterIterator = StringCharacterIterator("KMGTPE")
-        while (value >= 1024.0) {
+        val units = "KMGTPE"
+        var unitIndex = 0
+        while (value >= 1024.0 && unitIndex < units.length - 1) {
             value /= 1024.0
-            ci.next()
+            unitIndex++
         }
-        return "%.1f %cB".format(value, ci.current())
+        return "%.1f %cB".format(value, units[unitIndex])
     }
 
     private fun formatDate(millis: Long): String {

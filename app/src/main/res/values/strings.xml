@@ -62,4 +62,13 @@
     <string name="pdf_import_error">Failed to import PDF</string>
     <string name="pdf_deleted">PDF deleted</string>
     <string name="pdf_open_with">Open PDF with…</string>
+    <string name="pdf_btn_analyze">Analyze</string>
+
+    <!-- Analysis results -->
+    <string name="analysis_title">Analysis Results</string>
+    <string name="analysis_medicines">Medicines</string>
+    <string name="analysis_treatments">Treatments</string>
+    <string name="analysis_none_found">None found in this document</string>
+    <string name="analysis_analyzing">Analyzing PDF…</string>
+    <string name="analysis_error">Analysis failed. Please try again.</string>
 </resources>
