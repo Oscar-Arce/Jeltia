@@ -173,6 +173,9 @@ pub enum ExtractionError {
     #[error("Failed to parse watsonx.ai response: {0}")]
     Parse(String),
 
+    #[error("Document contained no extractable text")]
+    EmptyDocument,
+
     #[error("Agent returned an empty response")]
     EmptyAgentResponse,
 
