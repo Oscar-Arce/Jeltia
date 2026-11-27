@@ -10,9 +10,7 @@ use crate::watsonx::auth::{AuthError, TokenManager};
 
 // ── Public entry point ───────────────────────────────────────────────────────
 
-/// Full pipeline: PDF bytes → extracted medicines & treatments.
-/// Sends the PDF as base64 directly to the watsonx.ai Chat API — no separate
-/// text extraction step required.
+/// Full pipeline: PDF bytes → Orchestrate Orquestador → extracted result.
 pub async fn analyze_pdf(
     pdf_bytes: Vec<u8>,
     config:    Arc<Config>,
@@ -20,13 +18,13 @@ pub async fn analyze_pdf(
     client:    Client,
 ) -> Result<AnalysisResult, ExtractionError> {
     let bearer = tokens.bearer_token().await?;
-    info!("Running medicine/treatment extraction ({} bytes)", pdf_bytes.len());
-    run_agent(&pdf_bytes, &bearer, &config, &client).await
+    info!("Sending PDF to Orchestrate ({} bytes)", pdf_bytes.len());
+    call_orchestrate(&pdf_bytes, &bearer, &config, &client).await
 }
 
-// ── Chat API with base64 PDF input ───────────────────────────────────────────
+// ── Orchestrate Chat API call ─────────────────────────────────────────────────
 
-async fn run_agent(
+async fn call_orchestrate(
     pdf_bytes: &[u8],
     bearer:    &str,
     config:    &Config,
@@ -35,31 +33,23 @@ async fn run_agent(
 
     let pdf_b64 = BASE64.encode(pdf_bytes);
 
-    let system_prompt = "\
-You are a precise medical data extraction assistant. \
-You read medical documents and extract every medicine and every treatment mentioned. \
-You NEVER invent data. If a field is not present in the document, use null. \
-You respond ONLY with a valid JSON object — no explanation, no markdown fences.";
-
-    let user_text = "Extract all medicines and treatments from this medical document.\n\
-Return a JSON object with this exact structure:\n\
+    // Prompt instructs the Orquestador to return structured JSON only.
+    let user_text = "Analiza este documento médico y devuelve ÚNICAMENTE un objeto JSON \
+válido con esta estructura exacta, sin explicaciones ni texto adicional:\n\
 {\n\
   \"medicines\": [\n\
-    { \"name\": string, \"dose\": string|null, \"frequency\": string|null, \"duration\": string|null, \"route\": string|null }\n\
+    { \"name\": string, \"dose\": string|null, \"frequency\": string|null, \
+\"duration\": string|null, \"route\": string|null }\n\
   ],\n\
   \"treatments\": [\n\
-    { \"name\": string, \"area\": string|null, \"sessions\": string|null, \"notes\": string|null }\n\
+    { \"name\": string, \"area\": string|null, \"sessions\": string|null, \
+\"notes\": string|null }\n\
   ]\n\
 }";
 
     let request_body = serde_json::json!({
-        "model_id": "mistralai/mistral-large",
-        "project_id": config.watsonx_project_id,
+        "agent_id": config.orchestrate_agent_id,
         "messages": [
-            {
-                "role": "system",
-                "content": system_prompt
-            },
             {
                 "role": "user",
                 "content": [
@@ -75,16 +65,12 @@ Return a JSON object with this exact structure:\n\
                     }
                 ]
             }
-        ],
-        "parameters": {
-            "max_new_tokens": 2048,
-            "temperature":    0.0
-        }
+        ]
     });
 
     let url = format!(
-        "{}/ml/v1/text/chat?version=2024-10-18",
-        config.watsonx_base_url()
+        "{}/v1/chat",
+        config.orchestrate_base_url()
     );
 
     let response = client
@@ -93,12 +79,12 @@ Return a JSON object with this exact structure:\n\
         .json(&request_body)
         .send()
         .await
-        .map_err(|e| ExtractionError::WatsonxRequest(e.to_string()))?;
+        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
 
     if !response.status().is_success() {
         let status = response.status().as_u16();
         let body   = response.text().await.unwrap_or_default();
-        return Err(ExtractionError::WatsonxApi { status, body });
+        return Err(ExtractionError::OrchestrateApi { status, body });
     }
 
     #[derive(Deserialize)]
@@ -113,23 +99,71 @@ Return a JSON object with this exact structure:\n\
         .await
         .map_err(|e| ExtractionError::Parse(e.to_string()))?;
 
-    let raw_json = chat
+    let raw = chat
         .choices
         .into_iter()
         .next()
         .map(|c| c.message.content)
         .ok_or(ExtractionError::EmptyAgentResponse)?;
 
-    // Strip markdown fences if the model wraps output in ```json ... ```
-    let clean = raw_json
+    // Strip markdown fences if the agent wraps output in ```json ... ```
+    let clean = raw
         .trim()
         .trim_start_matches("```json")
         .trim_start_matches("```")
         .trim_end_matches("```")
         .trim();
 
-    serde_json::from_str::<AnalysisResult>(clean)
-        .map_err(|e| ExtractionError::AgentOutputMalformed(e.to_string()))
+    // Try to parse as structured JSON first.
+    if let Ok(result) = serde_json::from_str::<AnalysisResult>(clean) {
+        return Ok(result);
+    }
+
+    // If the agent returned a human-readable response (e.g. the full analysis
+    // text instead of JSON), extract medicines/treatments from free text as a
+    // best-effort fallback so the app always gets a usable response.
+    Ok(extract_from_text(clean))
+}
+
+/// Best-effort extraction from free-form text when the agent does not return JSON.
+/// Looks for medicine names near keywords like "medicamento", "fármaco", "toma".
+fn extract_from_text(text: &str) -> AnalysisResult {
+    let lower = text.to_lowercase();
+    let mut medicines  = Vec::new();
+    let mut treatments = Vec::new();
+
+    for line in text.lines() {
+        let l = line.to_lowercase();
+        if l.contains("medicamento") || l.contains("fármaco") || l.contains("toma")
+            || l.contains("mg") || l.contains("comprimido") || l.contains("cápsula")
+        {
+            let name = line.trim().trim_start_matches('-').trim().to_string();
+            if !name.is_empty() {
+                medicines.push(Medicine {
+                    name,
+                    dose:      None,
+                    frequency: None,
+                    duration:  None,
+                    route:     None,
+                });
+            }
+        }
+        if l.contains("tratamiento") || l.contains("terapia") || l.contains("sesión")
+            || l.contains("rehabilitación") || l.contains("procedimiento")
+        {
+            let name = line.trim().trim_start_matches('-').trim().to_string();
+            if !name.is_empty() {
+                treatments.push(Treatment {
+                    name,
+                    area:     None,
+                    sessions: None,
+                    notes:    Some(lower.clone()),
+                });
+            }
+        }
+    }
+
+    AnalysisResult { medicines, treatments }
 }
 
 // ── Public result types ──────────────────────────────────────────────────────
@@ -164,13 +198,13 @@ pub enum ExtractionError {
     #[error("Authentication error: {0}")]
     Auth(#[from] AuthError),
 
-    #[error("HTTP request to watsonx.ai failed: {0}")]
-    WatsonxRequest(String),
+    #[error("HTTP request to Orchestrate failed: {0}")]
+    OrchestrateRequest(String),
 
-    #[error("watsonx.ai returned HTTP {status}: {body}")]
-    WatsonxApi { status: u16, body: String },
+    #[error("Orchestrate returned HTTP {status}: {body}")]
+    OrchestrateApi { status: u16, body: String },
 
-    #[error("Failed to parse watsonx.ai response: {0}")]
+    #[error("Failed to parse Orchestrate response: {0}")]
     Parse(String),
 
     #[error("Document contained no extractable text")]

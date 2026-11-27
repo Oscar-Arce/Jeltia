@@ -5,15 +5,16 @@ use zeroize::Zeroize;
 /// The server refuses to start if any required variable is missing.
 #[derive(Debug, Clone)]
 pub struct Config {
-    /// IBM Cloud API key — used only to exchange for a bearer token.
-    /// Stored as a ZeroizingString so it is wiped from memory on drop.
-    pub watsonx_api_key: ZeroizingString,
+    /// Orchestrate MCSP v2 API key — used to obtain a bearer token.
+    /// Stored as ZeroizingString so it is wiped from memory on drop.
+    pub orchestrate_api_key: ZeroizingString,
 
-    /// watsonx.ai project ID.
-    pub watsonx_project_id: String,
+    /// Full Orchestrate instance URL.
+    /// e.g. https://api.ap-south-1.dl.watson-orchestrate.ibm.com/instances/<id>
+    pub orchestrate_instance_url: String,
 
-    /// watsonx.ai region (e.g. "us-south").
-    pub watsonx_region: String,
+    /// Orchestrate agent ID for jeltia_orquestador.
+    pub orchestrate_agent_id: String,
 
     /// Socket address the HTTP server binds to (e.g. "127.0.0.1:3000").
     pub bind_addr: String,
@@ -30,9 +31,9 @@ impl Config {
     /// Panics at startup with a clear message if anything is missing.
     pub fn from_env() -> Self {
         Self {
-            watsonx_api_key: ZeroizingString::new(require("WATSONX_API_KEY")),
-            watsonx_project_id: require("WATSONX_PROJECT_ID"),
-            watsonx_region: require("WATSONX_REGION"),
+            orchestrate_api_key:      ZeroizingString::new(require("ORCHESTRATE_API_KEY")),
+            orchestrate_instance_url: require("ORCHESTRATE_INSTANCE_URL"),
+            orchestrate_agent_id:     require("ORCHESTRATE_AGENT_ID"),
             bind_addr: env::var("BIND_ADDR")
                 .unwrap_or_else(|_| "127.0.0.1:3000".to_string()),
             max_pdf_bytes: env::var("MAX_PDF_BYTES")
@@ -43,12 +44,9 @@ impl Config {
         }
     }
 
-    /// Base URL for all watsonx.ai REST calls.
-    pub fn watsonx_base_url(&self) -> String {
-        format!(
-            "https://{}.ml.cloud.ibm.com",
-            self.watsonx_region
-        )
+    /// Base URL for Orchestrate API calls (instance URL without trailing slash).
+    pub fn orchestrate_base_url(&self) -> &str {
+        self.orchestrate_instance_url.trim_end_matches('/')
     }
 }
 
