@@ -1,7 +1,8 @@
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-use reqwest::Client;
+use reqwest::{Client, multipart};
 use serde::{Deserialize, Serialize};
 use tracing::info;
 
@@ -22,8 +23,14 @@ pub async fn analyze_pdf(
     call_orchestrate(&pdf_bytes, &bearer, &config, &client).await
 }
 
-// ── Orchestrate Chat API call ─────────────────────────────────────────────────
-
+// ── Orchestrate Runs API flow ─────────────────────────────────────────────────
+//
+// The ADK uses three endpoints (not /v1/chat):
+//   1. POST /upload-to-s3   — upload the PDF, get a file URL back
+//   2. POST /runs           — create a run with the agent + file attachment
+//   3. GET  /runs/{id}      — poll until status == "completed" | "failed"
+//   4. GET  /threads/{id}/messages — fetch the assistant reply
+//
 async fn call_orchestrate(
     pdf_bytes: &[u8],
     bearer:    &str,
@@ -31,11 +38,15 @@ async fn call_orchestrate(
     client:    &Client,
 ) -> Result<AnalysisResult, ExtractionError> {
 
-    let pdf_b64 = BASE64.encode(pdf_bytes);
+    let base = config.orchestrate_base_url();
 
-    // Prompt instructs the Orquestador to return structured JSON only.
-    let user_text = "Analiza este documento médico y devuelve ÚNICAMENTE un objeto JSON \
-válido con esta estructura exacta, sin explicaciones ni texto adicional:\n\
+    // ── Step 1: Upload the PDF to S3 storage ─────────────────────────────────
+    let file_urls = upload_pdf(pdf_bytes, bearer, base, client).await?;
+
+    // ── Step 2: Create a run ──────────────────────────────────────────────────
+    let prompt = "Trabaja con el PDF adjunto. \
+Analiza el documento médico y devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta, \
+sin explicaciones ni texto adicional:\n\
 {\n\
   \"medicines\": [\n\
     { \"name\": string, \"dose\": string|null, \"frequency\": string|null, \
@@ -47,64 +58,51 @@ válido con esta estructura exacta, sin explicaciones ni texto adicional:\n\
   ]\n\
 }";
 
-    let request_body = serde_json::json!({
+    let run_body = serde_json::json!({
         "agent_id": config.orchestrate_agent_id,
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "text",
-                        "text": user_text
-                    },
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": format!("data:application/pdf;base64,{}", pdf_b64)
-                        }
-                    }
-                ]
-            }
-        ]
+        "message": {
+            "role": "user",
+            "content": prompt
+        },
+        "context": {
+            "data": file_urls,
+            "source": "TOOL"
+        },
+        "capture_logs": false
     });
 
-    let url = format!(
-        "{}/v1/chat",
-        config.orchestrate_base_url()
-    );
+    #[derive(Deserialize)]
+    struct RunResponse {
+        thread_id: String,
+        run_id:    String,
+    }
 
-    let response = client
-        .post(&url)
+    let run_resp = client
+        .post(format!("{}/runs", base))
         .bearer_auth(bearer)
-        .json(&request_body)
+        .json(&run_body)
         .send()
         .await
         .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
 
-    if !response.status().is_success() {
-        let status = response.status().as_u16();
-        let body   = response.text().await.unwrap_or_default();
+    if !run_resp.status().is_success() {
+        let status = run_resp.status().as_u16();
+        let body   = run_resp.text().await.unwrap_or_default();
         return Err(ExtractionError::OrchestrateApi { status, body });
     }
 
-    #[derive(Deserialize)]
-    struct ChatResponse { choices: Vec<ChatChoice> }
-    #[derive(Deserialize)]
-    struct ChatChoice   { message: ChatMessage }
-    #[derive(Deserialize)]
-    struct ChatMessage  { content: String }
-
-    let chat: ChatResponse = response
+    let run: RunResponse = run_resp
         .json()
         .await
         .map_err(|e| ExtractionError::Parse(e.to_string()))?;
 
-    let raw = chat
-        .choices
-        .into_iter()
-        .next()
-        .map(|c| c.message.content)
-        .ok_or(ExtractionError::EmptyAgentResponse)?;
+    info!("Run created: {} (thread: {})", run.run_id, run.thread_id);
+
+    // ── Step 3: Poll until the run completes ──────────────────────────────────
+    poll_run_completion(&run.run_id, bearer, base, client).await?;
+
+    // ── Step 4: Fetch the last assistant message ──────────────────────────────
+    let raw = fetch_last_assistant_message(&run.thread_id, bearer, base, client).await?;
 
     // Strip markdown fences if the agent wraps output in ```json ... ```
     let clean = raw
@@ -119,14 +117,187 @@ válido con esta estructura exacta, sin explicaciones ni texto adicional:\n\
         return Ok(result);
     }
 
-    // If the agent returned a human-readable response (e.g. the full analysis
-    // text instead of JSON), extract medicines/treatments from free text as a
-    // best-effort fallback so the app always gets a usable response.
+    // Best-effort fallback: extract from free-form Spanish text.
     Ok(extract_from_text(clean))
 }
 
+// ── Step 1 helper: upload PDF ─────────────────────────────────────────────────
+
+async fn upload_pdf(
+    pdf_bytes: &[u8],
+    bearer:    &str,
+    base:      &str,
+    client:    &Client,
+) -> Result<serde_json::Value, ExtractionError> {
+
+    let pdf_b64 = BASE64.encode(pdf_bytes);
+    // Reconstruct raw bytes from base64 for the multipart upload
+    let raw = base64::engine::general_purpose::STANDARD
+        .decode(&pdf_b64)
+        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
+
+    use uuid::Uuid;
+    let file_id   = Uuid::new_v4().to_string();
+    let file_name = "document.pdf".to_string();
+
+    let file_metadata = serde_json::json!([{
+        "fileName":     file_name,
+        "invalid":      false,
+        "id":           file_id,
+        "statusCode":   200,
+        "uploadStatus": "uploading",
+        "url":          ""
+    }]);
+
+    let part = multipart::Part::bytes(raw)
+        .file_name("document.pdf")
+        .mime_str("application/pdf")
+        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
+
+    let form = multipart::Form::new()
+        .text("text", "")
+        .text("fileMetaData", file_metadata.to_string())
+        .part("files", part);
+
+    let upload_resp = client
+        .post(format!("{}/upload-to-s3", base))
+        .bearer_auth(bearer)
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
+
+    if !upload_resp.status().is_success() {
+        let status = upload_resp.status().as_u16();
+        let body   = upload_resp.text().await.unwrap_or_default();
+        return Err(ExtractionError::OrchestrateApi { status, body });
+    }
+
+    let file_urls: serde_json::Value = upload_resp
+        .json()
+        .await
+        .map_err(|e| ExtractionError::Parse(e.to_string()))?;
+
+    info!("PDF uploaded to S3 successfully");
+    Ok(serde_json::json!([{
+        "id":           uuid::Uuid::new_v4().to_string(),
+        "files":        file_urls,
+        "response_type": "file_download"
+    }]))
+}
+
+// ── Step 3 helper: poll run status ───────────────────────────────────────────
+
+async fn poll_run_completion(
+    run_id: &str,
+    bearer: &str,
+    base:   &str,
+    client: &Client,
+) -> Result<(), ExtractionError> {
+
+    for attempt in 0..60u32 {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+
+        let resp = client
+            .get(format!("{}/runs/{}", base, run_id))
+            .bearer_auth(bearer)
+            .send()
+            .await
+            .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
+
+        if !resp.status().is_success() {
+            let status = resp.status().as_u16();
+            let body   = resp.text().await.unwrap_or_default();
+            return Err(ExtractionError::OrchestrateApi { status, body });
+        }
+
+        #[derive(Deserialize)]
+        struct RunStatus { status: String }
+
+        let run_status: RunStatus = resp
+            .json()
+            .await
+            .map_err(|e| ExtractionError::Parse(e.to_string()))?;
+
+        let s = run_status.status.to_lowercase();
+        info!("Run poll attempt {}: status = {}", attempt + 1, s);
+
+        if s == "completed" {
+            return Ok(());
+        } else if s == "failed" || s == "cancelled" {
+            return Err(ExtractionError::OrchestrateApi {
+                status: 500,
+                body:   format!("Run ended with status: {}", s),
+            });
+        }
+    }
+
+    Err(ExtractionError::OrchestrateRequest(
+        "Run did not complete within 180 seconds".to_string(),
+    ))
+}
+
+// ── Step 4 helper: fetch last assistant message ───────────────────────────────
+
+async fn fetch_last_assistant_message(
+    thread_id: &str,
+    bearer:    &str,
+    base:      &str,
+    client:    &Client,
+) -> Result<String, ExtractionError> {
+
+    let resp = client
+        .get(format!("{}/threads/{}/messages", base, thread_id))
+        .bearer_auth(bearer)
+        .send()
+        .await
+        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
+
+    if !resp.status().is_success() {
+        let status = resp.status().as_u16();
+        let body   = resp.text().await.unwrap_or_default();
+        return Err(ExtractionError::OrchestrateApi { status, body });
+    }
+
+    let messages: serde_json::Value = resp
+        .json()
+        .await
+        .map_err(|e| ExtractionError::Parse(e.to_string()))?;
+
+    // Messages may be a JSON array or {"data": [...]}
+    let list = if let Some(arr) = messages.as_array() {
+        arr.clone()
+    } else if let Some(arr) = messages.get("data").and_then(|d| d.as_array()) {
+        arr.clone()
+    } else {
+        return Err(ExtractionError::EmptyAgentResponse);
+    };
+
+    // Walk in reverse to find the last assistant message
+    for msg in list.iter().rev() {
+        if msg.get("role").and_then(|r| r.as_str()) == Some("assistant") {
+            let content = msg.get("content");
+            // Content can be a plain string or an array of objects
+            if let Some(text) = content.and_then(|c| c.as_str()) {
+                return Ok(text.to_string());
+            }
+            if let Some(arr) = content.and_then(|c| c.as_array()) {
+                let parts: Vec<&str> = arr.iter().filter_map(|item| {
+                    item.get("text").and_then(|t| t.as_str())
+                }).collect();
+                if !parts.is_empty() {
+                    return Ok(parts.join("\n"));
+                }
+            }
+        }
+    }
+
+    Err(ExtractionError::EmptyAgentResponse)
+}
+
+// ── Free-text fallback ────────────────────────────────────────────���──────────
+
 /// Best-effort extraction from free-form text when the agent does not return JSON.
-/// Looks for medicine names near keywords like "medicamento", "fármaco", "toma".
 fn extract_from_text(text: &str) -> AnalysisResult {
     let lower = text.to_lowercase();
     let mut medicines  = Vec::new();
