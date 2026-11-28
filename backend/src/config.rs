@@ -58,9 +58,9 @@ impl Config {
     }
 
     /// Root API base for Runs/Threads/Upload endpoints.
-    /// Strips the /instances/<id> suffix and appends /v1.
+    /// Strips the /instances/<id> suffix and appends /v1/orchestrate.
     /// e.g. https://api.ap-south-1.dl.watson-orchestrate.ibm.com/instances/abc
-    ///   -> https://api.ap-south-1.dl.watson-orchestrate.ibm.com/v1
+    ///   -> https://api.ap-south-1.dl.watson-orchestrate.ibm.com/v1/orchestrate
     pub fn orchestrate_api_base(&self) -> String {
         let url = self.orchestrate_instance_url.trim_end_matches('/');
         // Strip /instances/<anything> suffix if present
@@ -69,7 +69,7 @@ impl Config {
         } else {
             url
         };
-        format!("{}/v1", root)
+        format!("{}/v1/orchestrate", root)
     }
 }
 
