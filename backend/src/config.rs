@@ -52,8 +52,24 @@ impl Config {
     }
 
     /// Base URL for Orchestrate API calls (instance URL without trailing slash).
+    /// Used only for the token exchange and agent ID reference.
     pub fn orchestrate_base_url(&self) -> &str {
         self.orchestrate_instance_url.trim_end_matches('/')
+    }
+
+    /// Root API base for Runs/Threads/Upload endpoints.
+    /// Strips the /instances/<id> suffix and appends /v1.
+    /// e.g. https://api.ap-south-1.dl.watson-orchestrate.ibm.com/instances/abc
+    ///   -> https://api.ap-south-1.dl.watson-orchestrate.ibm.com/v1
+    pub fn orchestrate_api_base(&self) -> String {
+        let url = self.orchestrate_instance_url.trim_end_matches('/');
+        // Strip /instances/<anything> suffix if present
+        let root = if let Some(pos) = url.find("/instances/") {
+            &url[..pos]
+        } else {
+            url
+        };
+        format!("{}/v1", root)
     }
 }
 

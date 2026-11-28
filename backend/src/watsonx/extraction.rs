@@ -38,10 +38,10 @@ async fn call_orchestrate(
     client:    &Client,
 ) -> Result<AnalysisResult, ExtractionError> {
 
-    let base = config.orchestrate_base_url();
+    let base = config.orchestrate_api_base();
 
     // ── Step 1: Upload the PDF to S3 storage ─────────────────────────────────
-    let file_urls = upload_pdf(pdf_bytes, bearer, base, client).await?;
+    let file_urls = upload_pdf(pdf_bytes, bearer, &base, client).await?;
 
     // ── Step 2: Create a run ──────────────────────────────────────────────────
     let prompt = "Trabaja con el PDF adjunto. \
@@ -99,10 +99,10 @@ sin explicaciones ni texto adicional:\n\
     info!("Run created: {} (thread: {})", run.run_id, run.thread_id);
 
     // ── Step 3: Poll until the run completes ──────────────────────────────────
-    poll_run_completion(&run.run_id, bearer, base, client).await?;
+    poll_run_completion(&run.run_id, bearer, &base, client).await?;
 
     // ── Step 4: Fetch the last assistant message ──────────────────────────────
-    let raw = fetch_last_assistant_message(&run.thread_id, bearer, base, client).await?;
+    let raw = fetch_last_assistant_message(&run.thread_id, bearer, &base, client).await?;
 
     // Strip markdown fences if the agent wraps output in ```json ... ```
     let clean = raw
@@ -295,7 +295,7 @@ async fn fetch_last_assistant_message(
     Err(ExtractionError::EmptyAgentResponse)
 }
 
-// ── Free-text fallback ────────────────────────────────────────────���──────────
+// ── Free-text fallback ───────────────────────────────────────────────────────
 
 /// Best-effort extraction from free-form text when the agent does not return JSON.
 fn extract_from_text(text: &str) -> AnalysisResult {
