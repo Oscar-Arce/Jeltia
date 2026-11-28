@@ -1,7 +1,6 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use reqwest::{Client, multipart};
 use serde::{Deserialize, Serialize};
 use tracing::info;
@@ -25,11 +24,12 @@ pub async fn analyze_pdf(
 
 // ── Orchestrate Runs API flow ─────────────────────────────────────────────────
 //
-// The ADK uses three endpoints (not /v1/chat):
-//   1. POST /upload-to-s3   — upload the PDF, get a file URL back
-//   2. POST /runs           — create a run with the agent + file attachment
-//   3. GET  /runs/{id}      — poll until status == "completed" | "failed"
-//   4. GET  /threads/{id}/messages — fetch the assistant reply
+// Mirrors the ADK two-turn file upload pattern (chat_controller.py):
+//   Turn 1: POST /runs  — text trigger only → agent replies asking for a file
+//   Upload: POST /upload-to-s3  → get file URL list
+//   Turn 2: POST /runs  — file attachment on the SAME thread_id
+//   Poll:   GET  /runs/{run_id}  until status == "completed" | "failed"
+//   Read:   GET  /threads/{thread_id}/messages → last assistant message
 //
 async fn call_orchestrate(
     pdf_bytes: &[u8],
@@ -40,10 +40,6 @@ async fn call_orchestrate(
 
     let base = config.orchestrate_api_base();
 
-    // ── Step 1: Upload the PDF to S3 storage ─────────────────────────────────
-    let file_urls = upload_pdf(pdf_bytes, bearer, &base, client).await?;
-
-    // ── Step 2: Create a run ──────────────────────────────────────────────────
     let prompt = "Trabaja con el PDF adjunto. \
 Analiza el documento médico y devuelve ÚNICAMENTE un objeto JSON válido con esta estructura exacta, \
 sin explicaciones ni texto adicional:\n\
@@ -58,6 +54,50 @@ sin explicaciones ni texto adicional:\n\
   ]\n\
 }";
 
+    #[derive(Deserialize)]
+    struct RunResponse {
+        thread_id: String,
+        run_id:    String,
+    }
+
+    // ── Turn 1: Send text trigger, receive thread_id ──────────────────────────
+    let turn1_body = serde_json::json!({
+        "agent_id": config.orchestrate_agent_id,
+        "message": {
+            "role": "user",
+            "content": prompt
+        },
+        "capture_logs": false
+    });
+
+    let turn1_resp = client
+        .post(format!("{}/runs", base))
+        .bearer_auth(bearer)
+        .json(&turn1_body)
+        .send()
+        .await
+        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
+
+    if !turn1_resp.status().is_success() {
+        let status = turn1_resp.status().as_u16();
+        let body   = turn1_resp.text().await.unwrap_or_default();
+        return Err(ExtractionError::OrchestrateApi { status, body });
+    }
+
+    let turn1: RunResponse = turn1_resp
+        .json()
+        .await
+        .map_err(|e| ExtractionError::Parse(e.to_string()))?;
+
+    info!("Turn 1 run created: {} (thread: {})", turn1.run_id, turn1.thread_id);
+
+    // Wait for turn 1 — agent asks for the file
+    poll_run_completion(&turn1.run_id, bearer, &base, client).await?;
+
+    // ── Upload PDF to S3 ──────────────────────────────────────────────────────
+    let file_urls = upload_pdf(pdf_bytes, bearer, &base, client).await?;
+
+    // ── Turn 2: Send file on the same thread ──────────────────────────────────
     let context_data = serde_json::json!([
         {
             "id": uuid::Uuid::new_v4().to_string(),
@@ -71,8 +111,9 @@ sin explicaciones ni texto adicional:\n\
         }
     ]);
 
-    let run_body = serde_json::json!({
+    let turn2_body = serde_json::json!({
         "agent_id": config.orchestrate_agent_id,
+        "thread_id": turn1.thread_id,
         "message": {
             "role": "user",
             "content": prompt
@@ -85,38 +126,32 @@ sin explicaciones ni texto adicional:\n\
         "capture_logs": false
     });
 
-    #[derive(Deserialize)]
-    struct RunResponse {
-        thread_id: String,
-        run_id:    String,
-    }
-
-    let run_resp = client
+    let turn2_resp = client
         .post(format!("{}/runs", base))
         .bearer_auth(bearer)
-        .json(&run_body)
+        .json(&turn2_body)
         .send()
         .await
         .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
 
-    if !run_resp.status().is_success() {
-        let status = run_resp.status().as_u16();
-        let body   = run_resp.text().await.unwrap_or_default();
+    if !turn2_resp.status().is_success() {
+        let status = turn2_resp.status().as_u16();
+        let body   = turn2_resp.text().await.unwrap_or_default();
         return Err(ExtractionError::OrchestrateApi { status, body });
     }
 
-    let run: RunResponse = run_resp
+    let turn2: RunResponse = turn2_resp
         .json()
         .await
         .map_err(|e| ExtractionError::Parse(e.to_string()))?;
 
-    info!("Run created: {} (thread: {})", run.run_id, run.thread_id);
+    info!("Turn 2 run created: {} (thread: {})", turn2.run_id, turn2.thread_id);
 
-    // ── Step 3: Poll until the run completes ──────────────────────────────────
-    poll_run_completion(&run.run_id, bearer, &base, client).await?;
+    // ── Poll until turn 2 completes ───────────────────────────────────────────
+    poll_run_completion(&turn2.run_id, bearer, &base, client).await?;
 
-    // ── Step 4: Fetch the last assistant message ──────────────────────────────
-    let raw = fetch_last_assistant_message(&run.thread_id, bearer, &base, client).await?;
+    // ── Fetch the last assistant message ──────────────────────────────────────
+    let raw = fetch_last_assistant_message(&turn2.thread_id, bearer, &base, client).await?;
 
     // Strip markdown fences if the agent wraps output in ```json ... ```
     let clean = raw
@@ -135,7 +170,7 @@ sin explicaciones ni texto adicional:\n\
     Ok(extract_from_text(clean))
 }
 
-// ── Step 1 helper: upload PDF ─────────────────────────────────────────────────
+// ── Upload PDF helper ─────────────────────────────────────────────────────────
 
 async fn upload_pdf(
     pdf_bytes: &[u8],
@@ -143,12 +178,6 @@ async fn upload_pdf(
     base:      &str,
     client:    &Client,
 ) -> Result<serde_json::Value, ExtractionError> {
-
-    let pdf_b64 = BASE64.encode(pdf_bytes);
-    // Reconstruct raw bytes from base64 for the multipart upload
-    let raw = base64::engine::general_purpose::STANDARD
-        .decode(&pdf_b64)
-        .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
 
     use uuid::Uuid;
     let file_id   = Uuid::new_v4().to_string();
@@ -163,9 +192,9 @@ async fn upload_pdf(
         "url":          ""
     }]);
 
-    let part = multipart::Part::bytes(raw)
+    let part = multipart::Part::bytes(pdf_bytes.to_vec())
         .file_name("document.pdf")
-        .mime_str("application/pdf")
+        .mime_str("application/octet-stream")
         .map_err(|e| ExtractionError::OrchestrateRequest(e.to_string()))?;
 
     let form = multipart::Form::new()
@@ -201,7 +230,7 @@ async fn upload_pdf(
     }
 }
 
-// ── Step 3 helper: poll run status ───────────────────────────────────────────
+// ── Poll run status ───────────────────────────────────────────────────────────
 
 async fn poll_run_completion(
     run_id: &str,
@@ -252,7 +281,7 @@ async fn poll_run_completion(
     ))
 }
 
-// ── Step 4 helper: fetch last assistant message ───────────────────────────────
+// ── Fetch last assistant message ──────────────────────────────────────────────
 
 async fn fetch_last_assistant_message(
     thread_id: &str,
