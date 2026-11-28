@@ -75,14 +75,10 @@ impl TokenManager {
         #[derive(Deserialize)]
         struct McspResponse {
             token:      String,
-            #[serde(rename = "tokenExpiry")]
-            token_expiry: Option<i64>,  // seconds until expiry, if present
+            expires_in: Option<i64>,  // seconds until expiry (AWS MCSP endpoint)
         }
 
-        let url = format!(
-            "{}/v1/auth/mcspApikey",
-            self.config.orchestrate_base_url()
-        );
+        let url = self.config.orchestrate_token_url.clone();
 
         let response = self
             .client
@@ -107,7 +103,7 @@ impl TokenManager {
             .map_err(|e| AuthError::Parse(e.to_string()))?;
 
         // Default to 2 hours if expiry not provided in response.
-        let expires_in = mcsp.token_expiry.unwrap_or(7200);
+        let expires_in = mcsp.expires_in.unwrap_or(7200);
 
         Ok(CachedToken {
             access_token: mcsp.token,

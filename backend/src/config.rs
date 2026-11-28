@@ -13,6 +13,11 @@ pub struct Config {
     /// e.g. https://api.ap-south-1.dl.watson-orchestrate.ibm.com/instances/<id>
     pub orchestrate_instance_url: String,
 
+    /// MCSP v2 token endpoint URL — varies by cloud provider and region.
+    /// AWS ap-south-1: https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token
+    /// IBM Cloud:      <orchestrate_instance_url>/v1/auth/mcspApikey
+    pub orchestrate_token_url: String,
+
     /// Orchestrate agent ID for jeltia_orquestador.
     pub orchestrate_agent_id: String,
 
@@ -33,6 +38,8 @@ impl Config {
         Self {
             orchestrate_api_key:      ZeroizingString::new(require("ORCHESTRATE_API_KEY")),
             orchestrate_instance_url: require("ORCHESTRATE_INSTANCE_URL"),
+            orchestrate_token_url:    env::var("ORCHESTRATE_TOKEN_URL")
+                .unwrap_or_else(|_| "https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token".to_string()),
             orchestrate_agent_id:     require("ORCHESTRATE_AGENT_ID"),
             bind_addr: env::var("BIND_ADDR")
                 .unwrap_or_else(|_| "127.0.0.1:3000".to_string()),
