@@ -58,6 +58,19 @@ sin explicaciones ni texto adicional:\n\
   ]\n\
 }";
 
+    let context_data = serde_json::json!([
+        {
+            "id": uuid::Uuid::new_v4().to_string(),
+            "response_type": "text",
+            "text": prompt
+        },
+        {
+            "id": uuid::Uuid::new_v4().to_string(),
+            "files": file_urls,
+            "response_type": "file_download"
+        }
+    ]);
+
     let run_body = serde_json::json!({
         "agent_id": config.orchestrate_agent_id,
         "message": {
@@ -65,9 +78,10 @@ sin explicaciones ni texto adicional:\n\
             "content": prompt
         },
         "context": {
-            "data": file_urls,
+            "data": context_data,
             "source": "TOOL"
         },
+        "additional_properties": {},
         "capture_logs": false
     });
 
@@ -179,11 +193,12 @@ async fn upload_pdf(
         .map_err(|e| ExtractionError::Parse(e.to_string()))?;
 
     info!("PDF uploaded to S3 successfully");
-    Ok(serde_json::json!([{
-        "id":           uuid::Uuid::new_v4().to_string(),
-        "files":        file_urls,
-        "response_type": "file_download"
-    }]))
+    // Return the raw list from S3; the caller wraps it in the context.data entry.
+    if file_urls.is_array() {
+        Ok(file_urls)
+    } else {
+        Ok(serde_json::json!([file_urls]))
+    }
 }
 
 // ── Step 3 helper: poll run status ───────────────────────────────────────────
