@@ -2,15 +2,20 @@
 <resources>
     <!-- App -->
     <string name="app_name">Jeltia</string>
+    <string name="app_tagline">Medical PDF Analysis</string>
 
     <!-- Login -->
     <string name="welcome_message">Welcome back</string>
     <string name="login_title">Sign In</string>
-    <string name="login_subtitle">Enter your user number to continue</string>
+    <string name="login_subtitle">Enter your organization and patient number to continue</string>
+    <string name="hint_org_name">Organization Name</string>
     <string name="hint_user_number">Patient Number</string>
     <string name="btn_login">Login</string>
     <string name="btn_go_to_register">Don\'t have an account? Register</string>
+    <string name="error_empty_org_name">Please enter your organization name</string>
     <string name="error_empty_user_number">Please enter your patient number</string>
+    <string name="error_invalid_credentials">We couldn\'t find an account with those details. Please double-check your organization name and patient number.</string>
+    <string name="error_register_duplicate">An account with that patient number already exists for this organization. Please sign in instead.</string>
 
     <!-- Register -->
     <string name="register_subtitle">Create your account</string>
@@ -61,8 +66,11 @@
     <!-- PDF Scan -->
     <string name="scan_title">PDF Scan</string>
     <string name="scan_heading">Add PDFs</string>
-    <string name="scan_subtitle">Select one or more PDF files from your device to add them to your library.</string>
+    <string name="scan_subtitle">Select one or more PDF files from your device, or use your camera to scan a document.</string>
     <string name="scan_btn">Select PDFs from Device</string>
+    <string name="scan_btn_camera">Scan with Camera</string>
+    <string name="scan_camera_error">Could not convert the photo to a PDF. Please try again.</string>
+    <string name="scan_camera_permission_denied">Camera permission is required to scan documents. Please grant it in Settings.</string>
 
     <!-- PDF Library -->
     <string name="pdf_screen_title">PDF Library</string>

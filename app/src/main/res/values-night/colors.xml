@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Night-mode override: all colours are identical to the light palette.
+    This app does not support dark mode. By defining this file we prevent
+    the system from auto-inverting any colour reference at runtime.
+-->
+<resources>
+    <!-- Teal brand palette — derived from the Jeltia app icon -->
+    <color name="primary">#1D5F6F</color>
+    <color name="primary_dark">#154956</color>
+    <color name="primary_light">#5BC8A8</color>
+    <color name="background">#EDF5F5</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text_primary">#202124</color>
+    <color name="text_secondary">#5F6368</color>
+    <color name="white">#FFFFFF</color>
+    <color name="white_70">#B3FFFFFF</color>
+    <color name="divider">#C8DCDC</color>
+</resources>

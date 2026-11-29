@@ -1,9 +1,11 @@
 package com.jeltia.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.addCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
@@ -21,6 +23,7 @@ import java.io.File
 class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelectedListener {
 
     companion object {
+        const val EXTRA_ORG_NAME    = "extra_org_name"
         const val EXTRA_USER_NUMBER = "extra_user_number"
         private const val RECENT_LIMIT = 5
     }
@@ -32,6 +35,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var cardEmpty: CardView
     private lateinit var btnViewAllPdfs: MaterialButton
     private var userNumber: String = ""
+    private var orgName:    String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +60,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         navigationView.setNavigationItemSelectedListener(this)
 
         userNumber = intent.getStringExtra(EXTRA_USER_NUMBER) ?: ""
+        orgName    = intent.getStringExtra(EXTRA_ORG_NAME) ?: ""
+
         val header = navigationView.getHeaderView(0)
         header.findViewById<TextView>(R.id.tvNavUserNumber).text = "#$userNumber"
 
@@ -78,7 +84,29 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     override fun onResume() {
         super.onResume()
+        refreshNavHeader()
         loadRecentPdfs()
+    }
+
+    private fun refreshNavHeader() {
+        val header = navigationView.getHeaderView(0)
+        val user   = UserStore.findUser(this, userNumber, orgName)
+
+        header.findViewById<TextView>(R.id.tvNavUserName).text =
+            user?.name?.takeIf { it.isNotBlank() } ?: getString(R.string.nav_user_label)
+
+        val ivAvatar = header.findViewById<ImageView>(R.id.ivNavAvatar)
+        val photoPath = user?.photoUri?.takeIf { it.isNotBlank() }
+        if (photoPath != null) {
+            val f = File(photoPath)
+            if (f.exists()) {
+                ivAvatar.setImageURI(Uri.fromFile(f))
+            } else {
+                ivAvatar.setImageURI(null)
+            }
+        } else {
+            ivAvatar.setImageURI(null)
+        }
     }
 
     private fun loadRecentPdfs() {
@@ -120,6 +148,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             R.id.nav_settings -> {
                 startActivity(Intent(this, UserSettingsActivity::class.java).apply {
                     putExtra(UserSettingsActivity.EXTRA_USER_NUMBER, userNumber)
+                    putExtra(UserSettingsActivity.EXTRA_ORG_NAME, orgName)
                 })
             }
             R.id.nav_logout -> {

@@ -2,4 +2,6 @@
 <paths>
     <!-- App's internal files dir: filesDir/pdfs/ -->
     <files-path name="pdfs" path="pdfs/"/>
+    <!-- Cache dir: used for temporary camera capture images -->
+    <cache-path name="camera_tmp" path="."/>
 </paths>

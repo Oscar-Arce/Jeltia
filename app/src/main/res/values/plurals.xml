@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="scan_page_count">
+        <item quantity="one">1 page captured — tap Scan PDF to add more</item>
+        <item quantity="other">%d pages captured — tap Scan PDF to add more</item>
+    </plurals>
+</resources>

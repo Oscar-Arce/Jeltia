@@ -2615,4 +2615,392 @@ Build finishes in 0.06 s after \code{git pull} & \code{git pull}
 {\small Jeltia Project Technical Documentation --- IBM Course 2026}
 \end{center}
 
+% ============================================================
+\chapter{Android Application Improvements --- Session 2026-11-29}
+\label{ch:improvements}
+% ============================================================
+
+\section{Overview}
+
+This chapter documents all Android application changes made during a
+single development session. The changes cover seven independent areas:
+a missing string resource fix, two-field login with local credential
+storage, persistent user settings, camera-based PDF scanning, sidebar
+profile photo display, and a full brand colour update.
+
+% ── Fix 1 ─────────────────────────────────────────────────────────────────────
+\section{Fix: Missing \texttt{app\_tagline} String Resource}
+
+\subsection{Symptom}
+
+The build failed with:
+
+\begin{lstlisting}[language=,caption={Resource linking error}]
+error: resource string/app_tagline
+       (aka com.jeltia.app:string/app_tagline) not found.
+error: failed linking file resources.
+\end{lstlisting}
+
+\subsection{Cause}
+
+\file{res/layout/toolbar\_logo.xml} referenced \code{@string/app\_tagline}
+in the subtitle \code{TextView} at line~44, but the string was never
+declared in \file{res/values/strings.xml}.
+
+\subsection{Fix}
+
+Added to \file{res/values/strings.xml} directly after \code{app\_name}:
+
+\begin{lstlisting}[language=XML,caption={app\_tagline added to strings.xml}]
+<string name="app_tagline">Medical PDF Analysis</string>
+\end{lstlisting}
+
+% ── Improvement 2 ─────────────────────────────────────────────────────────────
+\section{Two-Field Login: Organisation Name + Patient Number}
+
+\subsection{Motivation}
+
+The original login screen accepted only a patient number, with no
+organisation context. Adding an organisation name field enables the app
+to namespace accounts so two patients with the same number at different
+organisations can coexist in local storage.
+
+\subsection{Layout Changes (\file{activity\_login.xml})}
+
+A new \code{TextInputLayout}/\code{TextInputEditText} pair with
+\code{id="tilOrgName"} / \code{id="etOrgName"} was inserted above the
+existing patient number field. The new field uses
+\code{inputType="textNoSuggestions"} and \code{imeOptions="actionNext"}
+so the keyboard advances automatically to the number field.
+
+\subsection{Kotlin Changes (\file{LoginActivity.kt})}
+
+\begin{itemize}
+    \item Both fields are validated independently; each shows its own
+          inline error if empty.
+    \item The organisation name is lowercased with \code{.lowercase()}
+          before any comparison or storage, making it case-insensitive
+          by construction.
+    \item After validation, \code{UserStore.login(context, userNumber,
+          orgName)} is called. If it returns \code{null} (no matching
+          record), a \code{Snackbar} is shown:
+
+\begin{lstlisting}[language=,caption={Wrong-credentials Snackbar message}]
+"We couldn't find an account with those details.
+ Please double-check your organization name and patient number."
+\end{lstlisting}
+
+    \item On success, both values are forwarded to \code{MainActivity}
+          via \code{EXTRA\_ORG\_NAME} and \code{EXTRA\_USER\_NUMBER}
+          Intent extras.
+\end{itemize}
+
+\subsection{New String Resources}
+
+\begin{longtable}{>{\ttfamily}p{5.5cm} p{7cm}}
+\toprule
+\normalfont\bfseries Key & \normalfont\bfseries Value \\
+\midrule
+\endhead
+hint\_org\_name & Organization Name \\
+error\_empty\_org\_name & Please enter your organization name \\
+error\_invalid\_credentials & We couldn't find an account\ldots
+  (polite message) \\
+error\_register\_duplicate & An account with that patient number already
+  exists for this organization. Please sign in instead. \\
+\bottomrule
+\end{longtable}
+
+% ── Improvement 3 ─────────────────────────────────────────────────────────────
+\section{Persistent Local Authentication (\file{UserStore.kt})}
+
+\subsection{How It Works}
+
+\code{UserStore} is a Kotlin \code{object} (singleton) that persists
+user records as a JSON array in \code{SharedPreferences} under the key
+\code{jeltia\_user\_store}. Each record holds:
+
+\begin{lstlisting}[language=Kotlin,caption={UserStore.User data class}]
+data class User(
+    val name:        String,
+    val userNumber:  String,
+    val orgNumber:   String,
+    val displayName: String = "",
+    val photoUri:    String = ""
+)
+\end{lstlisting}
+
+\code{orgNumber} matching is always case-insensitive
+(\code{ignoreCase = true}).
+
+\subsection{Register Flow (\file{RegisterActivity.kt})}
+
+\begin{enumerate}
+    \item Validates name, hospital/org, and patient number fields.
+    \item Calls \code{UserStore.register(context, name, userNumber,
+          orgName)}.
+    \item If the combination already exists, \code{register()} returns
+          \code{false} and a Snackbar informs the user.
+    \item On success, navigates to \code{MainActivity} passing both
+          \code{EXTRA\_ORG\_NAME} (lowercased) and
+          \code{EXTRA\_USER\_NUMBER}.
+\end{enumerate}
+
+\subsection{Login Flow (\file{LoginActivity.kt})}
+
+After field validation, calls \code{UserStore.login(context,
+userNumber, orgName)}. On \code{null} result shows the polite
+credentials error Snackbar. On success navigates to
+\code{MainActivity}.
+
+% ── Improvement 4 ─────────────────────────────────────────────────────────────
+\section{Persistent User Settings (\file{UserSettingsActivity.kt})}
+
+\subsection{Pre-Fill Name on Open}
+
+\code{MainActivity} now also passes \code{EXTRA\_ORG\_NAME} when
+launching \code{UserSettingsActivity}, so the activity can look up the
+full user record via \code{UserStore.findUser()}.
+
+On \code{onCreate()}, the display name field is pre-filled with:
+\begin{itemize}
+    \item \code{user.displayName} if the user has previously saved a
+          custom name.
+    \item \code{user.name} (the registration name) on first open.
+\end{itemize}
+
+\subsection{Persistent Profile Photo}
+
+Previously, the selected photo was only shown in memory and lost on
+activity restart. The new flow:
+
+\begin{enumerate}
+    \item When the user picks a photo, the \code{content://} URI is
+          stored in \code{pendingPhotoUri} and displayed immediately.
+    \item On \textbf{Save}, \code{copyPhotoToPrivateStorage(uri)} copies
+          the image bytes into
+          \code{filesDir/profile\_photos/photo\_<userNumber>.jpg}, which
+          is owned by the app and survives reboots.
+    \item The absolute file path is passed to
+          \code{UserStore.saveProfile()}, which persists it in
+          \code{SharedPreferences}.
+    \item On the next \code{onCreate()}, the path is read back from
+          \code{UserStore} and the \code{ImageView} is restored with
+          \code{Uri.fromFile(File(path))}.
+\end{enumerate}
+
+This avoids the well-known Android problem of \code{content://} URIs
+becoming invalid after the picking session ends.
+
+% ── Improvement 5 ─────────────────────────────────────────────────────────────
+\section{Sidebar Profile Photo Display}
+
+\subsection{Problem}
+
+The navigation drawer header (\file{nav\_header.xml}) contained a plain
+\code{<View>} element for the avatar circle. Because it was not an
+\code{ImageView}, it could not display any image even if a photo had
+been saved.
+
+\subsection{Fix}
+
+The \code{<View>} was replaced with an \code{<ImageView>} with
+\code{id="ivNavAvatar"}, \code{scaleType="centerCrop"}, and
+\code{clipToOutline="true"} so the photo fills the circular
+\code{circle\_avatar} background drawable cleanly.
+
+\code{MainActivity} now exposes a \code{refreshNavHeader()} private
+method that:
+\begin{itemize}
+    \item Calls \code{UserStore.findUser()} on every \code{onResume()}.
+    \item Sets \code{tvNavUserName} to the stored \code{user.name}
+          (the registration name), falling back to the
+          \code{nav\_user\_label} string.
+    \item Loads the saved photo from \code{user.photoUri} into
+          \code{ivNavAvatar}, or clears the view if no photo is stored.
+\end{itemize}
+
+Calling \code{refreshNavHeader()} from \code{onResume()} ensures the
+sidebar reflects changes made in \code{UserSettingsActivity}
+immediately after the user returns.
+
+% ── Improvement 6 ─────────────────────────────────────────────────────────────
+\section{Camera Scan to PDF (\file{PdfScanActivity.kt})}
+
+\subsection{New Capability}
+
+Users can now photograph a physical document with the device camera. The
+app automatically converts the photo into a single-page A4 PDF and
+stores it in the PDF library.
+
+\subsection{Permissions and Provider}
+
+\begin{itemize}
+    \item \code{CAMERA} permission added to
+          \file{AndroidManifest.xml}.
+    \item \code{<uses-feature android:name="android.hardware.camera.any"
+          android:required="false"/>} added so the app is not excluded
+          from devices without a rear camera (e.g.\ some tablets).
+    \item A \code{<cache-path name="camera\_tmp" path="."/>} entry was
+          added to \file{res/xml/file\_provider\_paths.xml} so the
+          temporary \code{.jpg} file in \code{cacheDir} can be shared
+          with the system camera via \code{FileProvider}.
+\end{itemize}
+
+\subsection{Activity Changes (\file{PdfScanActivity.kt})}
+
+Three \code{ActivityResultContract} launchers are registered:
+
+\begin{longtable}{>{\ttfamily}p{4.5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Launcher & \normalfont\bfseries Role \\
+\midrule
+\endhead
+pickPdf & Existing file picker (unchanged) \\
+takePicture & \code{TakePicture} contract; writes full-resolution JPEG
+  to a temp file in \code{cacheDir} via \code{FileProvider} \\
+requestCameraPermission & \code{RequestPermission} contract; launches
+  camera if granted, shows Snackbar if denied \\
+\bottomrule
+\end{longtable}
+
+\subsection{Image-to-PDF Conversion}
+
+The \code{imageToPdf(bitmap, dest)} helper uses
+\code{android.graphics.pdf.PdfDocument} (available since API~19, no
+extra dependency required):
+
+\begin{enumerate}
+    \item Creates an A4 page at 72\,dpi (595 $\times$ 842\,pt).
+    \item Scales the bitmap to fit the page while preserving the aspect
+          ratio using
+          \code{minOf(pageWidth/bitmapWidth, pageHeight/bitmapHeight)}.
+    \item Centres the scaled bitmap on the canvas.
+    \item Writes the \code{PdfDocument} to \code{filesDir/pdfs/} with a
+          timestamped filename (\code{scan\_<timestamp>.pdf}).
+    \item Deletes the temporary camera JPEG regardless of success or
+          failure.
+\end{enumerate}
+
+\subsection{Layout Change (\file{activity\_pdf\_scan.xml})}
+
+An outlined \code{MaterialButton} with \code{id="btnScanCamera"} and
+\code{app:icon="@drawable/ic\_camera"} was added below the existing
+file-picker button. The subtitle string was updated to mention the
+camera option.
+
+% ── Improvement 7 ─────────────────────────────────────────────────────────────
+\section{Brand Colour Update and App Icon in Toolbar}
+
+\subsection{Motivation}
+
+The original colour palette used a Google-blue primary
+(\code{\#1A73E8}). The app icon uses a teal/dark-teal palette; all UI
+colours were updated to match it, and the icon was placed in the
+top-right corner of every screen's toolbar.
+
+\subsection{New Palette}
+
+Both \file{res/values/colors.xml} and
+\file{res/values-night/colors.xml} were updated identically (the app
+does not support dark mode; the night file exists only to prevent system
+auto-inversion):
+
+\begin{longtable}{>{\ttfamily}p{4cm} >{\ttfamily}p{3cm} >{\ttfamily}p{3cm}}
+\toprule
+\normalfont\bfseries Token & \normalfont\bfseries Before &
+  \normalfont\bfseries After \\
+\midrule
+\endhead
+primary & \#1A73E8 & \#1D5F6F \\
+primary\_dark & \#1557B0 & \#154956 \\
+primary\_light & \#D2E3FC & \#5BC8A8 \\
+background & \#F1F3F4 & \#EDF5F5 \\
+divider & \#E8EAED & \#C8DCDC \\
+\bottomrule
+\end{longtable}
+
+Because all UI components reference \code{@color/primary}, the colour
+propagates automatically to every toolbar, button, card border, FAB,
+navigation drawer icon tint, and status bar.
+
+\subsection{App Icon in Toolbar}
+
+The \code{@mipmap/ic\_launcher} icon was added as a 32\,dp child
+\code{ImageView} with \code{layout\_gravity="end"} inside the
+\code{MaterialToolbar} of all four activity layouts:
+\file{activity\_main.xml}, \file{activity\_pdf\_library.xml},
+\file{activity\_pdf\_scan.xml}, and \file{activity\_user\_settings.xml}.
+This places the app icon in the top-right corner of every screen's
+toolbar.
+
+% ── Summary table ──────────────────────────────────────────────────────────────
+\section{Summary of All Changes}
+
+\begin{longtable}{>{\ttfamily}p{6.5cm} p{6.5cm}}
+\toprule
+\normalfont\bfseries File & \normalfont\bfseries Change \\
+\midrule
+\endhead
+res/values/strings.xml & Added \code{app\_tagline},
+  \code{hint\_org\_name}, \code{error\_empty\_org\_name},
+  \code{error\_invalid\_credentials},
+  \code{error\_register\_duplicate}, \code{scan\_btn\_camera},
+  \code{scan\_camera\_error},
+  \code{scan\_camera\_permission\_denied} \\
+\addlinespace
+res/layout/activity\_login.xml & Added Organisation Name
+  \code{TextInputLayout} above Patient Number field \\
+\addlinespace
+LoginActivity.kt & Two-field validation; \code{UserStore.login()}
+  check; Snackbar on wrong credentials; passes
+  \code{EXTRA\_ORG\_NAME} \\
+\addlinespace
+RegisterActivity.kt & Calls \code{UserStore.register()}; Snackbar on
+  duplicate; passes \code{EXTRA\_ORG\_NAME} to
+  \code{MainActivity} \\
+\addlinespace
+MainActivity.kt & Stores \code{orgName}; added
+  \code{EXTRA\_ORG\_NAME} constant;
+  \code{refreshNavHeader()} called from \code{onResume()};
+  passes \code{EXTRA\_ORG\_NAME} to
+  \code{UserSettingsActivity} \\
+\addlinespace
+UserSettingsActivity.kt & Added \code{EXTRA\_ORG\_NAME}; pre-fills
+  name from \code{UserStore}; copies photo to private storage on
+  Save; restores photo from stored path on open \\
+\addlinespace
+res/layout/nav\_header.xml & Replaced \code{<View>} avatar with
+  \code{<ImageView id="ivNavAvatar">} \\
+\addlinespace
+PdfScanActivity.kt & Added camera permission check,
+  \code{TakePicture} launcher, \code{imageToPdf()} helper \\
+\addlinespace
+res/layout/activity\_pdf\_scan.xml & Added \code{btnScanCamera}
+  outlined button \\
+\addlinespace
+AndroidManifest.xml & Added \code{CAMERA} permission and
+  \code{uses-feature} \\
+\addlinespace
+res/xml/file\_provider\_paths.xml & Added \code{<cache-path>}
+  entry for camera temp files \\
+\addlinespace
+res/values/colors.xml & Updated to teal palette \\
+res/values-night/colors.xml & Updated to teal palette (night
+  mirror) \\
+\addlinespace
+activity\_main.xml,
+activity\_pdf\_library.xml,
+activity\_pdf\_scan.xml,
+activity\_user\_settings.xml & App icon \code{ImageView} added to
+  end of each \code{MaterialToolbar} \\
+\bottomrule
+\end{longtable}
+
+\vfill
+\begin{center}
+\rule{0.5\linewidth}{0.4pt}\\[0.3cm]
+{\small Jeltia Project Technical Documentation --- IBM Course 2026}
+\end{center}
+
 \end{document}

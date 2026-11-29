@@ -8,10 +8,14 @@
     android:padding="24dp"
     android:background="@color/primary">
 
-    <View
+    <ImageView
+        android:id="@+id/ivNavAvatar"
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:background="@drawable/circle_avatar"
+        android:scaleType="centerCrop"
+        android:clipToOutline="true"
+        android:contentDescription="@null"
         android:layout_marginBottom="12dp"/>
 
     <TextView

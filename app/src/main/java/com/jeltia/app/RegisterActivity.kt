@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 
@@ -34,9 +35,23 @@ class RegisterActivity : AppCompatActivity() {
         btnRegister.setOnClickListener {
             if (!validate()) return@setOnClickListener
 
-            // Registration is local-only for now — go straight to MainActivity
+            val name       = etName.text.toString().trim()
+            val orgName    = etHospital.text.toString().trim().lowercase()
+            val userNumber = etUserNumber.text.toString().trim()
+
+            val registered = UserStore.register(this, name, userNumber, orgName)
+            if (!registered) {
+                Snackbar.make(
+                    findViewById(android.R.id.content),
+                    getString(R.string.error_register_duplicate),
+                    Snackbar.LENGTH_LONG
+                ).show()
+                return@setOnClickListener
+            }
+
             val intent = Intent(this, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_USER_NUMBER, etUserNumber.text.toString().trim())
+                putExtra(MainActivity.EXTRA_ORG_NAME, orgName)
+                putExtra(MainActivity.EXTRA_USER_NUMBER, userNumber)
             }
             startActivity(intent)
             finish()
