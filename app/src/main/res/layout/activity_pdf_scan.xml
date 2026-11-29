@@ -22,11 +22,11 @@
             app:navigationIconTint="@color/white">
 
             <ImageView
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:layout_gravity="end"
                 android:layout_marginEnd="12dp"
-                android:src="@mipmap/ic_launcher"
+                android:src="@drawable/ic_jeltia_logo"
                 android:contentDescription="@null"
                 android:scaleType="fitCenter"/>
 

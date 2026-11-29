@@ -24,19 +24,54 @@
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 android:background="@color/primary"
-                app:title="@string/app_name"
-                app:titleTextColor="@color/white"
+                app:title=""
                 app:navigationIcon="@drawable/ic_menu"
                 app:navigationIconTint="@color/white">
 
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:layout_gravity="end"
-                    android:layout_marginEnd="12dp"
-                    android:src="@mipmap/ic_launcher"
-                    android:contentDescription="@null"
-                    android:scaleType="fitCenter"/>
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginEnd="12dp">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:src="@drawable/ic_jeltia_logo"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:layout_marginEnd="8dp"/>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/app_name"
+                            android:textColor="@color/white"
+                            android:textSize="17sp"
+                            android:textStyle="bold"
+                            android:fontFamily="sans-serif"
+                            android:letterSpacing="-0.01"/>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/app_tagline"
+                            android:textColor="@color/white_70"
+                            android:textSize="9sp"
+                            android:fontFamily="sans-serif"
+                            android:letterSpacing="0.04"/>
+
+                    </LinearLayout>
+
+                </LinearLayout>
 
             </com.google.android.material.appbar.MaterialToolbar>
 
@@ -53,26 +88,6 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="20dp">
-
-                <!-- Greeting -->
-                <TextView
-                    android:id="@+id/tvPageTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/home_title"
-                    android:textSize="26sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/text_primary"
-                    android:layout_marginBottom="4dp"/>
-
-                <TextView
-                    android:id="@+id/tvPageSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/home_subtitle"
-                    android:textSize="14sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginBottom="24dp"/>
 
                 <!-- Recent PDFs section header -->
                 <TextView
