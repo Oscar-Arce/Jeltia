@@ -1,6 +1,7 @@
 package com.jeltia.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -37,6 +38,7 @@ class PdfScanActivity : AppCompatActivity() {
     ) { uris: List<Uri> ->
         if (uris.isEmpty()) return@registerForActivityResult
         var importedCount = 0
+        var lastImportedName: String? = null
         for (uri in uris) {
             val name = resolveFileName(uri)
             val destDir = pdfDir()
@@ -47,11 +49,12 @@ class PdfScanActivity : AppCompatActivity() {
                     FileOutputStream(dest).use { output -> input.copyTo(output) }
                 }
                 importedCount++
+                lastImportedName = name
             } catch (e: Exception) {
                 showError(getString(R.string.pdf_import_error))
             }
         }
-        showImportResult(importedCount)
+        showImportResult(importedCount, lastImportedName)
     }
 
     // ── Camera capture ────────────────────────────────────────────────────────
@@ -67,7 +70,7 @@ class PdfScanActivity : AppCompatActivity() {
             val pdfFile = uniquePdfFile("scan")
             imageToPdf(bitmap, pdfFile)
             bitmap.recycle()
-            showImportResult(1)
+            showImportResult(1, pdfFile.name)
         } catch (e: Exception) {
             showError(getString(R.string.scan_camera_error))
         } finally {
@@ -174,13 +177,14 @@ class PdfScanActivity : AppCompatActivity() {
     private fun pdfDir(): File =
         File(filesDir, "pdfs").also { if (!it.exists()) it.mkdirs() }
 
-    private fun showImportResult(count: Int) {
+    private fun showImportResult(count: Int, lastFileName: String? = null) {
         if (count <= 0) return
-        val msg = if (count == 1) getString(R.string.pdf_imported_one)
-                  else            getString(R.string.pdf_imported_many, count)
-        tvStatus.text = msg
-        tvStatus.visibility = View.VISIBLE
-        Snackbar.make(btnSelectPdf, msg, Snackbar.LENGTH_SHORT).show()
+        val intent = Intent(this, PdfLibraryActivity::class.java).apply {
+            if (lastFileName != null)
+                putExtra(PdfLibraryActivity.EXTRA_NEW_FILE, lastFileName)
+        }
+        startActivity(intent)
+        finish()
     }
 
     private fun showError(msg: String) {

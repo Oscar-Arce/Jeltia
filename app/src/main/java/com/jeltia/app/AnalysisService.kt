@@ -50,7 +50,7 @@ object AnalysisService {
         val response = try {
             client.newCall(request).execute()
         } catch (e: Exception) {
-            throw AnalysisException("Could not reach the server: ${e.message}")
+            throw AnalysisException("No se pudo conectar con el servidor: ${e.message}")
         }
 
         response.use { resp ->
@@ -58,9 +58,9 @@ object AnalysisService {
 
             if (!resp.isSuccessful) {
                 val errorMsg = try {
-                    JSONObject(body).optString("error", "Unknown error")
+                    JSONObject(body).optString("error", "Error desconocido")
                 } catch (_: Exception) {
-                    "Server returned HTTP ${resp.code}"
+                    "El servidor respondió con HTTP ${resp.code}"
                 }
                 throw AnalysisException(errorMsg)
             }
@@ -68,7 +68,7 @@ object AnalysisService {
             try {
                 parseResult(body)
             } catch (e: Exception) {
-                throw AnalysisException("Could not read the analysis result: ${e.message}")
+                throw AnalysisException("No se pudo leer el resultado del análisis: ${e.message}")
             }
         }
     }
@@ -81,7 +81,7 @@ object AnalysisService {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 add(Medicine(
-                    name      = obj.optString("name",      "Unknown"),
+                    name      = obj.optString("name",      "Desconocido"),
                     dose      = obj.optString("dose",      "").takeIf { it.isNotBlank() },
                     frequency = obj.optString("frequency", "").takeIf { it.isNotBlank() },
                     duration  = obj.optString("duration",  "").takeIf { it.isNotBlank() },
@@ -95,7 +95,7 @@ object AnalysisService {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 add(Treatment(
-                    name     = obj.optString("name",     "Unknown"),
+                    name     = obj.optString("name",     "Desconocido"),
                     area     = obj.optString("area",     "").takeIf { it.isNotBlank() },
                     sessions = obj.optString("sessions", "").takeIf { it.isNotBlank() },
                     notes    = obj.optString("notes",    "").takeIf { it.isNotBlank() }

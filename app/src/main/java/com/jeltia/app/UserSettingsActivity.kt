@@ -6,6 +6,7 @@ import android.widget.ImageView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
@@ -13,6 +14,9 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.io.File
 import java.io.FileOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class UserSettingsActivity : AppCompatActivity() {
 
@@ -89,17 +93,25 @@ class UserSettingsActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
             tilDisplayName.error = null
+            btnSave.isEnabled = false
 
-            // Copy picked photo into private storage so the URI stays valid long-term
-            val savedPhotoPath = pendingPhotoUri
-                ?.let { copyPhotoToPrivateStorage(it) }
-                ?: UserStore.findUser(this, userNumber, orgName)?.photoUri
-                ?: ""
+            val capturedUri = pendingPhotoUri
+            val existingPath = UserStore.findUser(this, userNumber, orgName)?.photoUri ?: ""
 
-            UserStore.saveProfile(this, userNumber, orgName, name, savedPhotoPath)
-            pendingPhotoUri = null   // committed — no longer pending
+            lifecycleScope.launch {
+                // Copy photo on IO thread — may read large image bytes
+                val savedPhotoPath = if (capturedUri != null) {
+                    withContext(Dispatchers.IO) { copyPhotoToPrivateStorage(capturedUri) }
+                        ?: existingPath
+                } else {
+                    existingPath
+                }
 
-            Snackbar.make(btnSave, getString(R.string.settings_saved_ok), Snackbar.LENGTH_SHORT).show()
+                UserStore.saveProfile(this@UserSettingsActivity, userNumber, orgName, name, savedPhotoPath)
+                pendingPhotoUri = null   // committed — no longer pending
+                btnSave.isEnabled = true
+                Snackbar.make(btnSave, getString(R.string.settings_saved_ok), Snackbar.LENGTH_SHORT).show()
+            }
         }
     }
 

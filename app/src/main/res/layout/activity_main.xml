@@ -60,15 +60,6 @@
                             android:fontFamily="sans-serif"
                             android:letterSpacing="-0.01"/>
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/app_tagline"
-                            android:textColor="@color/white_70"
-                            android:textSize="9sp"
-                            android:fontFamily="sans-serif"
-                            android:letterSpacing="0.04"/>
-
                     </LinearLayout>
 
                 </LinearLayout>
@@ -138,6 +129,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:text="@string/home_btn_view_all"
+                    android:textSize="15sp"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="@color/primary"
+                    android:textColor="@color/primary"
+                    android:layout_marginTop="8dp"/>
+
+                <!-- Scan PDF button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnScanPdf"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:text="@string/home_btn_scan_pdf"
                     android:textSize="15sp"
                     app:cornerRadius="12dp"
                     app:strokeColor="@color/primary"

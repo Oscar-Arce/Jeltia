@@ -1,6 +1,7 @@
 package com.jeltia.app
 
 import android.content.Intent
+import android.graphics.PorterDuff
 import android.net.Uri
 import android.os.Bundle
 import android.view.MenuItem
@@ -12,6 +13,7 @@ import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 import androidx.cardview.widget.CardView
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -34,6 +36,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     private lateinit var recyclerRecentPdfs: RecyclerView
     private lateinit var cardEmpty: CardView
     private lateinit var btnViewAllPdfs: MaterialButton
+    private lateinit var btnScanPdf: MaterialButton
     private var userNumber: String = ""
     private var orgName:    String = ""
 
@@ -47,8 +50,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         recyclerRecentPdfs = findViewById(R.id.recyclerRecentPdfs)
         cardEmpty         = findViewById(R.id.cardEmpty)
         btnViewAllPdfs    = findViewById(R.id.btnViewAllPdfs)
+        btnScanPdf        = findViewById(R.id.btnScanPdf)
 
         setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
 
         val toggle = ActionBarDrawerToggle(
             this, drawerLayout, toolbar,
@@ -56,6 +61,9 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         )
         drawerLayout.addDrawerListener(toggle)
         toggle.syncState()
+        toggle.drawerArrowDrawable.setColorFilter(
+            ContextCompat.getColor(this, R.color.white), PorterDuff.Mode.SRC_IN
+        )
 
         navigationView.setNavigationItemSelectedListener(this)
 
@@ -70,6 +78,10 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
         btnViewAllPdfs.setOnClickListener {
             startActivity(Intent(this, PdfLibraryActivity::class.java))
+        }
+
+        btnScanPdf.setOnClickListener {
+            startActivity(Intent(this, PdfScanActivity::class.java))
         }
 
         onBackPressedDispatcher.addCallback(this) {

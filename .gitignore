@@ -1,12 +1,37 @@
+# Android build artifacts
 .gradle/
 build/
 app/build/
 local.properties
 .idea/
 *.iml
+
+# LaTeX build artifacts
 *.aux
 *.log
 *.out
 *.toc
 *.synctex.gz
 pdflatex_out.txt
+
+# Python virtual environment
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets and credentials
+.env
+*.env
+backend/.env
+
+# Debug and test scripts
+test_*.py
+test_*.fish
+test.fish
+
+# Internal planning documents
+cloudflare-tunnel-plan.md
+*_guia_construccion.pdf
+
+# Misc artifacts
+--activate

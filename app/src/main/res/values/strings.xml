@@ -2,101 +2,102 @@
 <resources>
     <!-- App -->
     <string name="app_name">Jeltia</string>
-    <string name="app_tagline">Medical PDF Analysis</string>
+    <string name="app_tagline">Análisis de PDF Médicos</string>
 
     <!-- Login -->
-    <string name="welcome_message">Welcome back</string>
-    <string name="login_title">Sign In</string>
-    <string name="login_subtitle">Enter your organization and patient number to continue</string>
-    <string name="hint_org_name">Organization Name</string>
-    <string name="hint_user_number">Patient Number</string>
-    <string name="btn_login">Login</string>
-    <string name="btn_go_to_register">Don\'t have an account? Register</string>
-    <string name="error_empty_org_name">Please enter your organization name</string>
-    <string name="error_empty_user_number">Please enter your patient number</string>
-    <string name="error_invalid_credentials">We couldn\'t find an account with those details. Please double-check your organization name and patient number.</string>
-    <string name="error_register_duplicate">An account with that patient number already exists for this organization. Please sign in instead.</string>
+    <string name="welcome_message">Bienvenido de nuevo</string>
+    <string name="login_title">Iniciar sesión</string>
+    <string name="login_subtitle">Ingresá tu organización y número de paciente para continuar</string>
+    <string name="hint_org_name">Nombre de la organización</string>
+    <string name="hint_user_number">Número de paciente</string>
+    <string name="btn_login">Ingresar</string>
+    <string name="btn_go_to_register">¿No tenés cuenta? Registrate</string>
+    <string name="error_empty_org_name">Por favor ingresá el nombre de tu organización</string>
+    <string name="error_empty_user_number">Por favor ingresá tu número de paciente</string>
+    <string name="error_invalid_credentials">No encontramos una cuenta con esos datos. Verificá el nombre de la organización y tu número de paciente.</string>
+    <string name="error_register_duplicate">Ya existe una cuenta con ese número de paciente en esta organización. Por favor iniciá sesión.</string>
 
     <!-- Register -->
-    <string name="register_subtitle">Create your account</string>
-    <string name="register_title">Register</string>
-    <string name="register_heading_subtitle">Fill in your details to get started</string>
-    <string name="hint_name">Full Name</string>
-    <string name="hint_hospital">Hospital or Insurance</string>
-    <string name="btn_register">Create Account</string>
-    <string name="btn_back_to_login">Already have an account? Sign In</string>
-    <string name="error_empty_name">Please enter your name</string>
-    <string name="error_empty_hospital">Please enter your hospital or insurance</string>
+    <string name="register_subtitle">Creá tu cuenta</string>
+    <string name="register_title">Registro</string>
+    <string name="register_heading_subtitle">Completá tus datos para comenzar</string>
+    <string name="hint_name">Nombre completo</string>
+    <string name="hint_hospital">Hospital u obra social</string>
+    <string name="btn_register">Crear cuenta</string>
+    <string name="btn_back_to_login">¿Ya tenés cuenta? Iniciá sesión</string>
+    <string name="error_empty_name">Por favor ingresá tu nombre</string>
+    <string name="error_empty_hospital">Por favor ingresá tu hospital u obra social</string>
 
     <!-- Main / Navigation -->
-    <string name="home_title">Welcome</string>
-    <string name="home_subtitle">Your recent PDFs</string>
-    <string name="home_recent_pdfs">Recent PDFs</string>
-    <string name="home_no_recent_pdfs">No PDFs yet. Use PDF Scan to add your first one.</string>
-    <string name="home_btn_view_all">View Full PDF Library</string>
-    <string name="drawer_open">Open navigation drawer</string>
-    <string name="drawer_close">Close navigation drawer</string>
-    <string name="nav_user_label">User</string>
+    <string name="home_title">Inicio</string>
+    <string name="home_subtitle">Tus PDFs recientes</string>
+    <string name="home_recent_pdfs">PDFs recientes</string>
+    <string name="home_no_recent_pdfs">Todavía no hay PDFs. Usá Escanear PDF para agregar el primero.</string>
+    <string name="home_btn_view_all">Ver biblioteca completa</string>
+    <string name="home_btn_scan_pdf">Escanear o subir un PDF</string>
+    <string name="drawer_open">Abrir menú de navegación</string>
+    <string name="drawer_close">Cerrar menú de navegación</string>
+    <string name="nav_user_label">Usuario</string>
     <string name="nav_user_number_placeholder">#000000</string>
-    <string name="nav_group_account">Account</string>
-    <string name="nav_settings">Settings</string>
-    <string name="nav_logout">Log Out</string>
+    <string name="nav_group_account">Mi cuenta</string>
+    <string name="nav_settings">Configuración</string>
+    <string name="nav_logout">Cerrar sesión</string>
 
     <!-- Nav Options -->
-    <string name="nav_option1">PDF Scan</string>
-    <string name="nav_option2">PDF Library</string>
-    <string name="nav_option3">Option 3</string>
-    <string name="nav_option4">Option 4</string>
-    <string name="nav_option5">Option 5</string>
+    <string name="nav_option1">Escanear PDF</string>
+    <string name="nav_option2">Biblioteca PDF</string>
+    <string name="nav_option3">Opción 3</string>
+    <string name="nav_option4">Opción 4</string>
+    <string name="nav_option5">Opción 5</string>
 
     <!-- User Settings -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_section_photo">Profile Photo</string>
-    <string name="settings_section_profile">Profile Information</string>
-    <string name="settings_photo_desc">Profile photo</string>
-    <string name="settings_change_photo">Change photo</string>
-    <string name="settings_tap_to_change">Tap to change photo</string>
-    <string name="settings_hint_display_name">Display Name</string>
-    <string name="settings_hint_user_number">User Number</string>
-    <string name="settings_user_number_helper">Your user number cannot be changed</string>
-    <string name="settings_btn_save">Save Changes</string>
-    <string name="settings_error_name_empty">Please enter a display name</string>
-    <string name="settings_saved_ok">Settings saved</string>
+    <string name="settings_title">Configuración</string>
+    <string name="settings_section_photo">Foto de perfil</string>
+    <string name="settings_section_profile">Información de perfil</string>
+    <string name="settings_photo_desc">Foto de perfil</string>
+    <string name="settings_change_photo">Cambiar foto</string>
+    <string name="settings_tap_to_change">Tocá para cambiar la foto</string>
+    <string name="settings_hint_display_name">Nombre para mostrar</string>
+    <string name="settings_hint_user_number">Número de usuario</string>
+    <string name="settings_user_number_helper">Tu número de usuario no puede modificarse</string>
+    <string name="settings_btn_save">Guardar cambios</string>
+    <string name="settings_error_name_empty">Por favor ingresá un nombre para mostrar</string>
+    <string name="settings_saved_ok">Configuración guardada</string>
 
     <!-- PDF Scan -->
-    <string name="scan_title">PDF Scan</string>
-    <string name="scan_heading">Add PDFs</string>
-    <string name="scan_subtitle">Select one or more PDF files from your device, or use your camera to scan a document.</string>
-    <string name="scan_btn">Select PDFs from Device</string>
-    <string name="scan_btn_camera">Scan with Camera</string>
-    <string name="scan_camera_error">Could not convert the photo to a PDF. Please try again.</string>
-    <string name="scan_camera_permission_denied">Camera permission is required to scan documents. Please grant it in Settings.</string>
+    <string name="scan_title">Escanear PDF</string>
+    <string name="scan_heading">Agregar PDFs</string>
+    <string name="scan_subtitle">Seleccioná uno o más archivos PDF de tu dispositivo, o usá la cámara para escanear un documento.</string>
+    <string name="scan_btn">Seleccionar PDFs del dispositivo</string>
+    <string name="scan_btn_camera">Escanear con cámara</string>
+    <string name="scan_camera_error">No se pudo convertir la foto a PDF. Por favor intentá de nuevo.</string>
+    <string name="scan_camera_permission_denied">Se necesita permiso de cámara para escanear documentos. Por favor habilitalo en Configuración.</string>
 
     <!-- PDF Library -->
-    <string name="pdf_screen_title">PDF Library</string>
-    <string name="pdf_empty_state">No PDFs yet.\nTap + to add your first PDF.</string>
-    <string name="pdf_fab_desc">Add PDF</string>
-    <string name="pdf_delete_desc">Delete PDF</string>
-    <string name="pdf_imported_one">PDF imported successfully</string>
-    <string name="pdf_imported_many">%d PDFs imported successfully</string>
-    <string name="pdf_import_error">Failed to import PDF</string>
-    <string name="pdf_deleted">PDF deleted</string>
-    <string name="pdf_open_with">Open PDF with…</string>
-    <string name="pdf_btn_analyze">Analyze</string>
+    <string name="pdf_screen_title">Biblioteca PDF</string>
+    <string name="pdf_empty_state">Todavía no hay PDFs.\nTocá + para agregar el primero.</string>
+    <string name="pdf_fab_desc">Agregar PDF</string>
+    <string name="pdf_delete_desc">Eliminar PDF</string>
+    <string name="pdf_imported_one">PDF importado correctamente</string>
+    <string name="pdf_imported_many">%d PDFs importados correctamente</string>
+    <string name="pdf_import_error">No se pudo importar el PDF</string>
+    <string name="pdf_deleted">PDF eliminado</string>
+    <string name="pdf_open_with">Abrir PDF con…</string>
+    <string name="pdf_btn_analyze">Analizar</string>
 
     <!-- Analysis results -->
-    <string name="analysis_title">Analysis Results</string>
-    <string name="analysis_medicines">Medicines</string>
-    <string name="analysis_treatments">Treatments</string>
-    <string name="analysis_none_found">None found in this document</string>
-    <string name="analysis_analyzing">Analyzing PDF…</string>
-    <string name="analysis_error">Analysis failed. Please try again.</string>
+    <string name="analysis_title">Resultados del análisis</string>
+    <string name="analysis_medicines">Medicamentos</string>
+    <string name="analysis_treatments">Tratamientos</string>
+    <string name="analysis_none_found">No se encontraron en este documento</string>
+    <string name="analysis_analyzing">Analizando PDF…</string>
+    <string name="analysis_error">El análisis falló. Por favor intentá de nuevo.</string>
 
     <!-- QR Code -->
-    <string name="pdf_btn_qr">Generate QR</string>
-    <string name="btn_generate_qr">Generate QR Code</string>
-    <string name="qr_dialog_title">QR Code</string>
-    <string name="qr_dialog_close">Close</string>
-    <string name="qr_image_desc">QR code with analysis results</string>
-    <string name="qr_scan_hint">Scan to view medicines and treatments</string>
+    <string name="pdf_btn_qr">Generar QR</string>
+    <string name="btn_generate_qr">Generar código QR</string>
+    <string name="qr_dialog_title">Código QR</string>
+    <string name="qr_dialog_close">Cerrar</string>
+    <string name="qr_image_desc">Código QR con resultados del análisis</string>
+    <string name="qr_scan_hint">Escaneá para ver medicamentos y tratamientos</string>
 </resources>

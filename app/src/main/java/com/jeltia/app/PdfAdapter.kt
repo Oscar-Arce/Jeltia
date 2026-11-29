@@ -8,9 +8,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import java.io.File
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 class PdfAdapter(
     private val items:      MutableList<File>,
@@ -18,8 +16,20 @@ class PdfAdapter(
     private val onDelete:   ((File) -> Unit)?        = null,
     private val onAnalyze:  ((File) -> Unit)?        = null,
     private val onShowQr:   ((File) -> Unit)?        = null,
-    private val isAnalyzed: ((File) -> Boolean)?     = null
+    private val isAnalyzed: ((File) -> Boolean)?     = null,
+    newFileName: String?                             = null
 ) : RecyclerView.Adapter<PdfAdapter.ViewHolder>() {
+
+    /** Filename (not path) of the most-recently imported PDF. Shown with a NEW badge. */
+    private var newFile: String? = newFileName
+
+    /** Call after the user opens the new file to dismiss the badge. */
+    fun clearNewBadge() {
+        val prev = newFile ?: return
+        newFile = null
+        val idx = items.indexOfFirst { it.name == prev }
+        if (idx >= 0) notifyItemChanged(idx)
+    }
 
     /** Positions currently being analyzed — their Analyze button is disabled. */
     private val analyzingPositions = mutableSetOf<Int>()
@@ -32,6 +42,7 @@ class PdfAdapter(
     inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvName:     TextView       = view.findViewById(R.id.tvPdfName)
         val tvMeta:     TextView       = view.findViewById(R.id.tvPdfMeta)
+        val tvNewBadge: TextView       = view.findViewById(R.id.tvNewBadge)
         val ivDelete:   ImageView      = view.findViewById(R.id.ivDelete)
         val btnAnalyze: MaterialButton = view.findViewById(R.id.btnAnalyze)
         val btnShowQr:  MaterialButton = view.findViewById(R.id.btnShowQr)
@@ -47,7 +58,15 @@ class PdfAdapter(
         val file = items[position]
         holder.tvName.text = file.nameWithoutExtension
         holder.tvMeta.text = "${humanReadableSize(file.length())}  ·  ${formatDate(file.lastModified())}"
-        holder.itemView.setOnClickListener { onOpen(file) }
+
+        // NEW badge
+        holder.tvNewBadge.visibility =
+            if (file.name == newFile) View.VISIBLE else View.GONE
+
+        holder.itemView.setOnClickListener {
+            clearNewBadge()
+            onOpen(file)
+        }
 
         // Delete button
         if (onDelete != null) {
@@ -80,6 +99,10 @@ class PdfAdapter(
 
     // ── Formatting helpers ────────────────────────────────────────────────────
 
+    companion object {
+        private val DATE_FORMAT = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault())
+    }
+
     private fun humanReadableSize(bytes: Long): String {
         if (bytes < 1024) return "$bytes B"
         var value = bytes.toDouble()
@@ -92,8 +115,5 @@ class PdfAdapter(
         return "%.1f %cB".format(value, units[unitIndex])
     }
 
-    private fun formatDate(millis: Long): String {
-        val sdf = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
-        return sdf.format(Date(millis))
-    }
+    private fun formatDate(millis: Long): String = DATE_FORMAT.format(Date(millis))
 }

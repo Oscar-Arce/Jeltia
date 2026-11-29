@@ -1,6 +1,5 @@
 package com.jeltia.app
 
-import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
@@ -10,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -17,6 +17,9 @@ import com.google.android.material.button.MaterialButton
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
 
@@ -100,25 +103,28 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
 
     private fun showQrDialog(medicines: List<String>, treatments: List<String>) {
         val text = buildQrText(medicines, treatments)
-        val bitmap = generateQrBitmap(text, 600) ?: return
+        lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.Default) { generateQrBitmap(text, 600) }
+                ?: return@launch
 
-        val dialogView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_qr_code, null)
-        dialogView.findViewById<ImageView>(R.id.ivQrCode).setImageBitmap(bitmap)
+            val dialogView = LayoutInflater.from(requireContext())
+                .inflate(R.layout.dialog_qr_code, null)
+            dialogView.findViewById<ImageView>(R.id.ivQrCode).setImageBitmap(bitmap)
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.qr_dialog_title))
-            .setView(dialogView)
-            .setPositiveButton(getString(R.string.qr_dialog_close), null)
-            .show()
+            AlertDialog.Builder(requireContext())
+                .setTitle(getString(R.string.qr_dialog_title))
+                .setView(dialogView)
+                .setPositiveButton(getString(R.string.qr_dialog_close), null)
+                .show()
+        }
     }
 
     private fun buildQrText(medicines: List<String>, treatments: List<String>): String {
         val sb = StringBuilder()
-        sb.appendLine("=== JELTIA ANALYSIS ===")
+        sb.appendLine("=== ANÁLISIS JELTIA ===")
         sb.appendLine()
         if (medicines.isNotEmpty()) {
-            sb.appendLine("MEDICINES:")
+            sb.appendLine("MEDICAMENTOS:")
             medicines.forEach { line ->
                 val parts = line.split("|", limit = 2)
                 val name    = parts.getOrElse(0) { line }.trim()
@@ -130,7 +136,7 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
             sb.appendLine()
         }
         if (treatments.isNotEmpty()) {
-            sb.appendLine("TREATMENTS:")
+            sb.appendLine("TRATAMIENTOS:")
             treatments.forEach { line ->
                 val parts = line.split("|", limit = 2)
                 val name    = parts.getOrElse(0) { line }.trim()
@@ -147,13 +153,12 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
         return try {
             val hints = mapOf(EncodeHintType.MARGIN to 1)
             val bits = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
-            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
-            for (x in 0 until size) {
-                for (y in 0 until size) {
-                    bmp.setPixel(x, y, if (bits[x, y]) Color.BLACK else Color.WHITE)
-                }
+            val pixels = IntArray(size * size) { i ->
+                if (bits[i % size, i / size]) Color.BLACK else Color.WHITE
             }
-            bmp
+            Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565).also { bmp ->
+                bmp.setPixels(pixels, 0, size, 0, 0, size, size)
+            }
         } catch (e: Exception) {
             null
         }

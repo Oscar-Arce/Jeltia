@@ -12,6 +12,10 @@ object AnalysisCache {
 
     private const val PREFS_NAME = "jeltia_analysis_cache"
 
+    private fun prefs(context: Context) =
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
     fun save(context: Context, fileName: String, result: AnalysisResult) {
         val json = JSONObject().apply {
             put("medicines", JSONArray().also { arr ->
@@ -36,15 +40,14 @@ object AnalysisCache {
                 }
             })
         }
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs(context)
             .edit()
             .putString(fileName, json.toString())
             .apply()
     }
 
     fun load(context: Context, fileName: String): AnalysisResult? {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(fileName, null) ?: return null
+        val raw = prefs(context).getString(fileName, null) ?: return null
         return try {
             val obj = JSONObject(raw)
             val medicines = mutableListOf<Medicine>()
@@ -77,13 +80,9 @@ object AnalysisCache {
     }
 
     fun has(context: Context, fileName: String): Boolean =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .contains(fileName)
+        prefs(context).contains(fileName)
 
     fun remove(context: Context, fileName: String) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(fileName)
-            .apply()
+        prefs(context).edit().remove(fileName).apply()
     }
 }

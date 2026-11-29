@@ -19,6 +19,10 @@ import java.io.FileOutputStream
 
 class PdfLibraryActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_NEW_FILE = "extra_new_file"
+    }
+
     private lateinit var recyclerView: RecyclerView
     private lateinit var tvEmpty: TextView
     private lateinit var fabAddPdf: FloatingActionButton
@@ -36,13 +40,12 @@ class PdfLibraryActivity : AppCompatActivity() {
             if (pdfList.any { it.name == name }) continue
             val copied = copyPdfToAppStorage(uri, name)
             if (copied != null) {
-                pdfList.add(copied)
+                pdfList.add(0, copied)
+                adapter.notifyItemInserted(0)
                 importedCount++
             }
         }
         if (importedCount > 0) {
-            pdfList.sortByDescending { it.lastModified() }
-            adapter.notifyDataSetChanged()
             updateEmptyState()
             val msg = if (importedCount == 1)
                 getString(R.string.pdf_imported_one)
@@ -67,13 +70,16 @@ class PdfLibraryActivity : AppCompatActivity() {
 
         loadSavedPdfs()
 
+        val newFileName = intent.getStringExtra(EXTRA_NEW_FILE)
+
         adapter = PdfAdapter(
-            items      = pdfList,
-            onOpen     = { file -> openPdf(file) },
-            onDelete   = { file -> deletePdf(file) },
-            onAnalyze  = { file -> analyzePdf(file) },
-            onShowQr   = { file -> showQrForFile(file) },
-            isAnalyzed = { file -> AnalysisCache.has(this, file.name) }
+            items       = pdfList,
+            onOpen      = { file -> openPdf(file) },
+            onDelete    = { file -> deletePdf(file) },
+            onAnalyze   = { file -> analyzePdf(file) },
+            onShowQr    = { file -> showQrForFile(file) },
+            isAnalyzed  = { file -> AnalysisCache.has(this, file.name) },
+            newFileName = newFileName
         )
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter

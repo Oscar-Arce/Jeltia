@@ -1,0 +1,1607 @@
+% ============================================================
+%  Proyecto Jeltia — Documentación Técnica
+%  Compilar con: pdflatex documentacion_jeltia.tex
+%                (ejecutar dos veces para referencias correctas)
+% ============================================================
+\documentclass[12pt, a4paper]{report}
+
+% ── Paquetes ─────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{geometry}
+\geometry{margin=2.5cm, headheight=14.5pt}
+
+\usepackage{graphicx}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=cyan,
+    citecolor=green,
+    pdftitle={Documentación Técnica del Proyecto Jeltia},
+    pdfauthor={Equipo de Desarrollo Jeltia},
+    pdfsubject={Aplicación Android de Análisis Médico de PDF}
+}
+
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{amsmath}
+\usepackage{microtype}
+\usepackage{lmodern}
+\usepackage{parskip}
+
+% ── Estilo de página ─────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Jeltia — Documentación Técnica}
+\lhead{\leftmark}
+\rfoot{Página \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Estilo de código fuente ──────────────────────────────────
+\definecolor{codebg}{RGB}{245,245,245}
+\definecolor{codeframe}{RGB}{200,200,200}
+\definecolor{keyword}{RGB}{0,0,180}
+\definecolor{comment}{RGB}{0,128,0}
+\definecolor{string}{RGB}{180,0,0}
+
+\lstdefinestyle{codestyle}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{keyword}\bfseries,
+    commentstyle=\color{comment}\itshape,
+    stringstyle=\color{string},
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    showstringspaces=false,
+    captionpos=b,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=5pt
+}
+\lstset{style=codestyle}
+
+% ── Definiciones de lenguajes adicionales ────────────────────
+\lstdefinelanguage{Kotlin}{
+    keywords={abstract,annotation,as,break,by,catch,class,companion,const,
+              constructor,continue,data,do,else,enum,expect,external,false,
+              final,finally,for,fun,get,if,import,in,infix,init,inline,
+              inner,interface,internal,is,lateinit,null,object,open,operator,
+              out,override,package,private,protected,public,reified,return,
+              sealed,set,super,suspend,tailrec,this,throw,true,try,typealias,
+              typeof,val,var,vararg,when,where,while},
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{Rust}{
+    keywords={as,async,await,break,const,continue,crate,dyn,else,enum,
+              extern,false,fn,for,if,impl,in,let,loop,match,mod,move,mut,
+              pub,ref,return,self,Self,static,struct,super,trait,true,type,
+              union,unsafe,use,where,while},
+    sensitive=true,
+    morecomment=[l]{//},
+    morecomment=[s]{/*}{*/},
+    morestring=[b]",
+    morestring=[b]'
+}
+
+\lstdefinelanguage{json}{
+    sensitive=false,
+    morestring=[b]",
+    morecomment=[l]{//},
+    literate=
+        *{0}{{{\color{keyword}0}}}{1}
+         {1}{{{\color{keyword}1}}}{1}
+         {2}{{{\color{keyword}2}}}{1}
+         {3}{{{\color{keyword}3}}}{1}
+         {4}{{{\color{keyword}4}}}{1}
+         {5}{{{\color{keyword}5}}}{1}
+         {6}{{{\color{keyword}6}}}{1}
+         {7}{{{\color{keyword}7}}}{1}
+         {8}{{{\color{keyword}8}}}{1}
+         {9}{{{\color{keyword}9}}}{1}
+         {:}{{{\color{comment}{:}}}}{1}
+         {,}{{{\color{comment}{,}}}}{1}
+}
+
+% ── Cajas de información coloreadas ─────────────────────────
+\tcbuselibrary{skins, breakable}
+\newtcolorbox{infobox}[1][]{
+    colback=blue!5!white,
+    colframe=blue!40!white,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+\newtcolorbox{warningbox}[1][]{
+    colback=orange!5!white,
+    colframe=orange!60!white,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+\newtcolorbox{successbox}[1][]{
+    colback=green!5!white,
+    colframe=green!40!white,
+    fonttitle=\bfseries,
+    title=#1,
+    breakable
+}
+
+% ── Comandos personalizados ──────────────────────────────────
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\api}[1]{\texttt{\textbf{#1}}}
+
+% ============================================================
+%  DOCUMENTO
+% ============================================================
+\begin{document}
+
+% ── Portada ──────────────────────────────────────────────────
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Huge\bfseries Jeltia\par}
+    \vspace{0.5cm}
+    {\Large Aplicación Android de Análisis Médico de PDF\par}
+    \vspace{0.3cm}
+    {\large Documentación Técnica Completa\par}
+    \vspace{2cm}
+    \rule{\linewidth}{0.4pt}
+    \vspace{0.5cm}
+
+    \begin{tabular}{ll}
+        \textbf{Plataforma}            & Android (minSdk 24, targetSdk 34) \\
+        \textbf{Backend}               & Rust (framework Axum) \\
+        \textbf{Motor de IA}           & IBM watsonx Orchestrate (5 agentes) \\
+        \textbf{Modelo}                & groq/openai/gpt-oss-120b \\
+        \textbf{Túnel}                 & Cloudflare Tunnel (trycloudflare.com) \\
+        \textbf{SO del servidor}       & Debian 13 (máquina virtual QEMU/KVM) \\
+        \textbf{Lenguaje (App)}        & Kotlin 1.9 / JVM 17 \\
+        \textbf{Lenguaje (API)}        & Rust edición 2021 \\
+        \textbf{Lenguaje (Agentes)}    & Python 3.11 / YAML (ADK 2.x) \\
+        \textbf{Público objetivo}      & Pacientes hispanohablantes en LATAM \\
+    \end{tabular}
+
+    \vspace{0.5cm}
+    \rule{\linewidth}{0.4pt}
+    \vspace{2cm}
+
+    {\large\itshape
+    Este documento describe la arquitectura completa, la implementación y el
+    despliegue de la aplicación Jeltia --- desde la interfaz de usuario de Android,
+    pasando por el servicio backend en Rust, hasta el pipeline de IA multiagente
+    de IBM watsonx Orchestrate. Está pensado para ser comprensible tanto por
+    desarrolladores humanos como por sistemas de IA que lean el proyecto
+    por primera vez.\par}
+
+    \vfill
+    {\large 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\chapter{Visión General del Proyecto}
+% ============================================================
+
+\section{Propósito}
+
+Jeltia es una aplicación Android diseñada para uso médico. Su función principal
+es permitir a los usuarios subir documentos médicos en formato PDF y utilizar
+inteligencia artificial de IBM para identificar y extraer automáticamente todos
+los medicamentos y tratamientos mencionados en dichos documentos. La información
+extraída se presenta al usuario de forma clara y estructurada dentro de la app.
+
+El proyecto integra los servicios IBM watsonx.ai e IBM watsonx Orchestrate en
+una aplicación móvil, con foco en pacientes hispanohablantes de América Latina.
+
+\section{Arquitectura General}
+
+El sistema consta de tres niveles:
+
+\begin{enumerate}
+    \item \textbf{App Android (Cliente)} --- La aplicación móvil orientada al
+    usuario. Escrita en Kotlin, gestiona el inicio de sesión, la administración
+    de archivos PDF y muestra los resultados del análisis generados por IA.
+
+    \item \textbf{Backend Rust (Servidor)} --- Un servidor REST liviano escrito
+    en Rust con el framework Axum. Corre en una máquina virtual Debian 13,
+    recibe los PDF de la app Android, llama al pipeline de IBM watsonx Orchestrate
+    y devuelve resultados JSON estructurados.
+
+    \item \textbf{IBM watsonx Orchestrate (Motor de IA)} --- Un pipeline de cinco
+    agentes alojado en la nube de IBM. El backend envía el PDF al agente punto
+    de entrada (Orquestador), que delega en cuatro agentes especialistas (Lector,
+    Organizador, Explicador, Emergencia) y devuelve información médica estructurada.
+\end{enumerate}
+
+\begin{infobox}[Flujo de comunicación]
+\textbf{App Android}
+$\xrightarrow{\text{HTTPS POST multipart/form-data}}$
+\textbf{Cloudflare Tunnel}
+$\rightarrow$
+\textbf{Backend Rust (puerto 3000, solo localhost)}
+$\xrightarrow{\text{intercambio de token MCSP v2}}$
+\textbf{API /runs de IBM Orchestrate}
+$\xrightarrow{\text{pipeline de 5 agentes}}$
+\textbf{Backend Rust}
+$\xrightarrow{\text{respuesta JSON}}$
+\textbf{App Android}
+\end{infobox}
+
+% ============================================================
+\chapter{Tecnologías}
+\label{ch:tecnologias}
+% ============================================================
+
+\section{Visión General}
+
+Este capítulo documenta cada tecnología utilizada en el proyecto y el razonamiento
+específico detrás de cada elección. Las decisiones se tomaron priorizando la
+seguridad (especialmente relevante para datos médicos), la simplicidad de
+despliegue y la alineación con los requisitos de un despliegue en producción.
+
+\section{Herramientas de IA Utilizadas en el Desarrollo}
+
+Se utilizaron dos asistentes de IA a lo largo del proyecto para acelerar el
+desarrollo, planificar la arquitectura y diagnosticar errores en tiempo de ejecución.
+
+\subsection{IBM Bob --- Código General y Planificación}
+
+\textbf{IBM Bob} (el asistente de programación con IA integrado en el entorno de
+desarrollo) fue el compañero principal de desarrollo durante todo el proyecto.
+Su rol abarcó:
+
+\begin{itemize}
+    \item \textbf{Planificación de arquitectura} --- Diseño de la estructura de
+    tres niveles, elección de Kotlin + Rust + Orchestrate, y definición del
+    pipeline de cinco agentes antes de escribir ningún código.
+    \item \textbf{Desarrollo Android} --- Escritura y revisión de todas las clases
+    Activity en Kotlin, los XMLs de layouts, \file{PdfAdapter}, \file{UserStore},
+    \file{AnalysisService} y \file{AnalysisResultBottomSheet}.
+    \item \textbf{Backend Rust} --- Scaffolding del proyecto Axum, implementación
+    del gestor de tokens IAM/MCSP, el pipeline de extracción y el hardening de
+    seguridad (comparación en tiempo constante, \code{ZeroizingString}, \code{rustls}).
+    \item \textbf{Autoría de YAMLs de agentes Orchestrate} --- Generación de las
+    cinco definiciones de agentes, las herramientas deterministas de
+    \file{jeltia\_tools.py} y los scripts de importación de despliegue.
+    \item \textbf{Revisión de código y corrección de bugs} --- Identificación y
+    corrección de todos los errores descritos en los capítulos~\ref{ch:android}
+    y~\ref{ch:backend} (por ejemplo: el iterador de \code{humanReadableSize()},
+    la fuga del cuerpo de respuesta de OkHttp, el acceso a ViewHolder fuera de
+    pantalla, el round-trip innecesario de base64 en el helper de subida).
+    \item \textbf{Documentación} --- Autoría de este documento.
+\end{itemize}
+
+\begin{infobox}[Skill de Bob utilizada]
+Se instaló la skill \textbf{wxo-builder} de Bob (del repositorio oficial del ADK
+de IBM watsonx Orchestrate) para darle a Bob conocimiento preciso del esquema YAML
+del ADK 2.x, la convención del decorador \code{@tool} y el orden correcto de
+importación (herramientas antes que agentes).
+\end{infobox}
+
+\subsection{Viktor (Slack AI) --- Depuración del Backend}
+
+\textbf{Viktor} es el modelo de IA de Slack disponible en el espacio de trabajo
+del proyecto. Se consultó específicamente para la depuración del backend en
+tiempo de ejecución, donde los logs en vivo de la VM Debian debían interpretarse
+junto a la documentación de la API de IBM. Contribuciones de Viktor:
+
+\begin{itemize}
+    \item Identificar que el endpoint de token MCSP v2 difiere entre las instancias
+    de Orchestrate alojadas en IBM Cloud y las alojadas en AWS.
+    \item Aclarar que la ruta correcta de la API de chat de Orchestrate es
+    \code{/v1/orchestrate/runs}, no \code{/v1/chat} ni \code{/v1/runs}.
+    \item Señalar el archivo fuente del ADK
+    \file{ibm\_watsonx\_orchestrate\_clients/chat/run\_client.py} como referencia
+    autoritativa para la estructura correcta del cuerpo de la petición \code{/runs}
+    y el patrón de subida de archivos en dos turnos.
+    \item Explicar que un run creado sin \code{agent\_id} se enruta
+    silenciosamente al asistente predeterminado de la instancia (Llama~3.3),
+    no a los agentes de Jeltia.
+\end{itemize}
+
+\section{Android --- Kotlin 1.9 / JVM 17}
+
+\textbf{Por qué Kotlin:}
+Kotlin es el lenguaje oficial de primera clase para el desarrollo Android
+recomendado por Google. Comparado con Java, ofrece seguridad nula a nivel del
+sistema de tipos (eliminando toda una clase de crashes por
+\code{NullPointerException} comunes en apps médicas), soporte de corrutinas para
+I/O no bloqueante sin callback hell, y una sintaxis concisa que reduce el código
+repetitivo. JVM 17 es la versión LTS soportada por Android Gradle Plugin 8.x.
+
+\textbf{Por qué minSdk 24 (Android 7.0):}
+La API 24 cubre más del 97\% de los dispositivos Android activos en 2025. Es la
+versión mínima que soporta el mecanismo de compartición de URIs mediante
+\code{FileProvider} (necesario para abrir PDFs en visores externos) y se alinea
+con la superficie de API de \code{ActivityResultContracts} usada para el selector
+de archivos y la cámara.
+
+\section{Sistema de Compilación --- Gradle con Campos \code{BuildConfig}}
+
+Dos entradas \code{buildConfigField} en \file{app/build.gradle} inyectan
+constantes en tiempo de compilación:
+
+\begin{lstlisting}[language=,caption={Campos de configuraci{\'o}n de compilaci{\'o}n}]
+buildConfigField "String", "BACKEND_URL",
+    '"https://your-tunnel.trycloudflare.com"'
+buildConfigField "String", "APP_SECRET_KEY",
+    '"your-64-hex-char-secret"'
+\end{lstlisting}
+
+\textbf{Por qué no hardcodear en el fuente:} Mantener los secretos fuera del
+código fuente es un requisito básico de seguridad. Los campos \code{BuildConfig}
+se inyectan en tiempo de compilación y pueden sobreescribirse por variante de
+build sin modificar archivos Kotlin.
+
+\section{Red --- OkHttp 4.12}
+
+OkHttp fue elegido como cliente HTTP de Android porque es el estándar de facto
+en el ecosistema Android, soporta subidas multipart nativas (necesarias para
+subir PDFs), tiene pooling de conexiones integrado y se integra limpiamente con
+las corrutinas de Kotlin mediante \code{enqueue}/\code{execute} llamados desde
+\code{Dispatchers.IO}.
+
+Los timeouts se configuraron de forma conservadora:
+\begin{itemize}
+    \item Conexión: 30 s
+    \item Escritura: 60 s
+    \item Lectura: 120 s --- el pipeline de Orchestrate (5 agentes, OCR) puede
+    tardar hasta 60--90 s en un arranque en frío.
+\end{itemize}
+
+\section{Interfaz --- Material Design 3 / AndroidX}
+
+\textbf{Por qué Material Design 3:} Proporciona una biblioteca de componentes
+consistente y accesible (bottom sheets, FABs, botones delineados, tarjetas) que
+sigue las convenciones de la plataforma Android. La dependencia
+\code{com.google.android.material:material:1.11.0} da acceso a
+\code{MaterialButton}, \code{TextInputLayout}, \code{BottomSheetDialogFragment}
+y el sistema de temas \code{DayNight} sin dependencias adicionales.
+
+\textbf{Por qué no usar Fragments para navegación:} La app tiene un grafo de
+navegación lineal y poco profundo (5 pantallas). Usar Activities directamente
+evita la complejidad del Navigation Component, la gestión del back-stack y los
+bugs del ciclo de vida de las transacciones de Fragment. El único Fragment
+utilizado es \code{AnalysisResultBottomSheet}, donde
+\code{BottomSheetDialogFragment} es la API natural de Material.
+
+\section{Rust --- Axum 0.7 / Tokio}
+
+\textbf{Por qué Rust para el backend:}
+El backend maneja documentos PDF médicos sensibles. El modelo de propiedad de
+Rust hace que los bugs de corrupción de memoria (desbordamientos de buffer,
+uso después de liberar, data races) sean imposibles en tiempo de compilación ---
+no solo improbables, sino estructuralmente prevenidos. Esta es la mayor garantía
+de seguridad disponible en un lenguaje de sistemas sin recolector de basura.
+
+Razones adicionales:
+\begin{itemize}
+    \item Un único binario estático sin dependencias en tiempo de ejecución ---
+    el despliegue es un solo comando \code{cp}.
+    \item El crate \code{zeroize} de Rust garantiza el borrado de memoria de los
+    secretos antes de la desasignación, algo que el GC de Java/Kotlin no puede
+    garantizar.
+    \item El perfil de release (\code{lto=true}, \code{strip=true},
+    \code{panic="abort"}) produce un binario mínimo sin infraestructura de
+    stack-unwinding que podría ser explotada.
+\end{itemize}
+
+\textbf{Por qué Axum:} Axum es el framework web oficial del equipo de Tokio. Es
+type-safe (los errores de routing son en tiempo de compilación), async-first y
+composable mediante middleware Tower. Tiene cero costo en tiempo de ejecución
+sobre Tokio puro y es ampliamente usado en servicios Rust en producción.
+
+\section{TLS --- rustls (Rust puro)}
+
+\textbf{Por qué no OpenSSL:} OpenSSL tiene un extenso historial de CVEs. Usar
+\code{reqwest} con la feature \code{rustls-tls} reemplaza toda la dependencia
+de OpenSSL por una implementación TLS en Rust puro. Esto elimina completamente
+esa superficie de CVEs del binario del backend.
+
+\section{IBM watsonx Orchestrate}
+
+\textbf{Por qué Orchestrate en lugar de una llamada directa a la API de watsonx.ai:}
+El diseño original realizaba una única llamada al Chat API de watsonx.ai. Fue
+reemplazado por el pipeline de cinco agentes de Orchestrate por las siguientes
+razones:
+
+\begin{itemize}
+    \item \textbf{Separación de responsabilidades} --- Cada agente tiene una
+    responsabilidad única y auditable (leer, organizar, explicar, alertar). Esto
+    hace que la ingeniería de prompts sea más mantenible que un único prompt
+    monolítico.
+    \item \textbf{Herramientas deterministas} --- Las herramientas
+    \code{detectar\_medicacion\_critica} y \code{clasificar\_especialidad} usan
+    coincidencia de palabras clave, no IA, para tareas donde el determinismo es
+    crítico (la detección de anticoagulantes nunca puede fallar).
+    \item \textbf{Privacidad por diseño} --- El agente Lector redacta la PII
+    antes de pasar los datos a los agentes posteriores, por lo que ningún otro
+    agente ve información identificatoria.
+    \item \textbf{Escalabilidad} --- La arquitectura multiagente escala de forma
+    natural hacia agentes especialistas adicionales sin modificar la capa de
+    orquestación.
+\end{itemize}
+
+\textbf{Por qué \code{groq/openai/gpt-oss-120b}:}
+IBM recomendó este modelo para tareas de seguimiento de instrucciones estructuradas
+y explícitas. Genera de forma fiable JSON bien formado y prosa en español, y
+estaba disponible en la instancia del curso.
+
+\section{Cloudflare Tunnel}
+
+\textbf{Por qué no un VPS ni reenvío de puertos:}
+El backend corre en una VM QEMU/KVM en un ordenador personal detrás de un router
+doméstico. El reenvío de puertos requeriría configurar el router y exponer la IP
+del hogar. Un VPS añadiría costo mensual. El Cloudflare Tunnel gratuito
+(\code{cloudflared}) establece una conexión saliente desde la VM al borde de
+Cloudflare, proporcionando una URL HTTPS pública con terminación TLS sin costo.
+
+\textbf{Limitación:} El túnel temporal gratuito genera un nuevo subdominio en
+cada reinicio. Un túnel con nombre de pago y dominio propio proporcionaría una
+URL permanente.
+
+\section{Infraestructura --- Debian 13 / systemd / ufw}
+
+\begin{longtable}{>{\bfseries}p{3cm} p{10cm}}
+\toprule
+Tecnología & Motivo \\
+\midrule
+\endhead
+Debian 13 & Distribución Linux LTS estable; gran ecosistema de paquetes;
+  soporte bien documentado para hardening de systemd y seguridad \\
+systemd & Supervisión de procesos, reinicios automáticos ante fallos,
+  directivas de sandbox de seguridad (\code{NoNewPrivileges},
+  \code{ProtectSystem=strict}, etc.) \\
+ufw & Wrapper simple de firewall para \code{iptables}; expone solo
+  SSH (22), HTTP (80) y HTTPS (443); el puerto 3000 nunca queda expuesto \\
+\bottomrule
+\end{longtable}
+
+\section{Resumen de Dependencias}
+
+\subsection{Android (\file{app/build.gradle})}
+
+\begin{longtable}{>{\ttfamily}p{6cm} p{7cm}}
+\toprule
+\normalfont\bfseries Dependencia & Propósito \\
+\midrule
+\endhead
+androidx.core:core-ktx:1.12.0 & Extensiones Kotlin para las APIs principales de Android \\
+androidx.appcompat:appcompat:1.6.1 & Soporte de Activity/toolbar retrocompatible \\
+com.google.android.material:material:1.11.0 & Componentes Material Design 3 \\
+androidx.constraintlayout:2.1.4 & Restricciones de layout XML flexibles \\
+androidx.drawerlayout:1.2.0 & Contenedor del cajón de navegación \\
+androidx.recyclerview:1.3.2 & Listas desplazables \\
+com.squareup.okhttp3:okhttp:4.12.0 & Cliente HTTP para llamadas al backend \\
+androidx.lifecycle:lifecycle-runtime-ktx:2.7.0 & \code{lifecycleScope} para corrutinas \\
+androidx.cardview:cardview:1.0.0 & UI de tarjetas usada en layouts \\
+androidx.activity:activity-ktx:1.8.2 & Extensión \code{addCallback} para
+  \code{OnBackPressedDispatcher} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Backend Rust (\file{Cargo.toml})}
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Crate & Propósito \\
+\midrule
+\endhead
+axum 0.7 & Framework web asíncrono \\
+tokio 1 (full) & Runtime asíncrono \\
+tower / tower-http & Middleware: límites de tamaño de petición, tracing \\
+reqwest 0.12 (rustls-tls) & Cliente HTTP; TLS en Rust puro \\
+serde / serde\_json & Serialización JSON \\
+dotenvy & Cargar .env al inicio \\
+thiserror & Macro derive para tipos de error \\
+tracing + tracing-subscriber & Logging JSON estructurado \\
+chrono & Cálculo del tiempo de expiración del token \\
+zeroize & Borrar secretos de memoria antes de desasignar \\
+base64 0.22 & Codificar bytes del PDF en base64 \\
+uuid 1 (v4) & IDs de metadatos para subida de archivos a Orchestrate \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+\chapter{Aplicación Android}
+\label{ch:android}
+% ============================================================
+
+\section{Estructura de la Aplicación}
+
+La app Android usa una arquitectura de módulo único con Activities en el paquete
+\code{com.jeltia.app}. No se usan Fragments para la navegación (el bottom sheet
+de análisis es la única excepción). La app apunta a Android API~34 con un mínimo
+de API~24 (Android 7.0).
+
+\subsection{Jerarquía de Activities}
+
+\begin{lstlisting}[language=,caption={Flujo de navegaci{\'o}n de Activities}]
+LoginActivity / RegisterActivity  (Launcher / Punto de entrada)
+    |
+    v
+MainActivity   (Pantalla principal -- PDFs recientes + cajon de navegacion)
+    |
+    |-- PdfScanActivity      (importar PDFs por selector de archivos o camara)
+    |-- PdfLibraryActivity   (explorar, eliminar, analizar)
+    |-- UserSettingsActivity (configuracion de cuenta)
+    |
+    v (cerrar sesion)
+LoginActivity  (back-stack limpiado)
+\end{lstlisting}
+
+\section{LoginActivity y RegisterActivity}
+
+\subsection{Login de Dos Campos}
+
+La pantalla de inicio de sesión acepta dos campos: \textbf{Nombre de Organización}
+y \textbf{Número de Paciente}. Ambos se validan de forma independiente; cada uno
+muestra su propio error en línea si está vacío. El nombre de organización se
+convierte a minúsculas antes de la comparación, haciéndolo insensible a
+mayúsculas por construcción.
+
+Tras la validación se llama a \code{UserStore.login(context, userNumber, orgName)}.
+Si devuelve \code{null} (ningún registro coincidente), se muestra un Snackbar:
+
+\begin{lstlisting}[language=,caption={Snackbar de credenciales incorrectas}]
+"No encontramos una cuenta con esos datos.
+ Por favor verifica el nombre de tu organizacion y tu numero de paciente."
+\end{lstlisting}
+
+Al confirmar, se llama a \code{finish()} para que el usuario no pueda volver a
+la pantalla de login con el botón Atrás. Tanto \code{EXTRA\_ORG\_NAME} como
+\code{EXTRA\_USER\_NUMBER} se envían a \code{MainActivity} como extras del Intent.
+
+\subsection{RegisterActivity}
+
+La pantalla de registro valida nombre, hospital/organización y número de paciente.
+Llama a \code{UserStore.register()}; si la combinación ya existe, un Snackbar
+informa al usuario. Al confirmar, navega directamente a \code{MainActivity}.
+
+\section{UserStore --- Autenticación Local Persistente}
+
+\code{UserStore} es un \code{object} Kotlin (singleton) que persiste los registros
+de usuario como un array JSON en \code{SharedPreferences} bajo la clave
+\code{jeltia\_user\_store}. Cada registro contiene:
+
+\begin{lstlisting}[language=Kotlin,caption={Data class UserStore.User}]
+data class User(
+    val name:        String,
+    val userNumber:  String,
+    val orgNumber:   String,
+    val displayName: String = "",
+    val photoUri:    String = ""
+)
+\end{lstlisting}
+
+La comparación del nombre de organización siempre es insensible a mayúsculas
+(\code{ignoreCase = true}). Un helper privado \code{prefs()} usa
+\code{context.applicationContext.getSharedPreferences()} para que siempre se
+devuelva la misma instancia de \code{SharedPreferences} en cada llamada (Android
+la cachea por nombre por proceso), evitando una adquisición de lock por fila del
+RecyclerView al hacer scroll.
+
+\section{MainActivity}
+
+La pantalla principal tiene dos responsabilidades:
+
+\begin{enumerate}
+    \item \textbf{Cajón de navegación} --- Un \code{DrawerLayout} con cinco ítems
+    de opciones más un submenú de Cuenta (Ajustes y Cerrar sesión). La cabecera
+    del cajón muestra el nombre y la foto de perfil del usuario, actualizados en
+    cada \code{onResume()} mediante \code{refreshNavHeader()}.
+
+    \item \textbf{Lista de PDFs recientes} --- Un \code{RecyclerView} que muestra
+    los 5 PDFs modificados más recientemente en \code{filesDir/pdfs/}. Se
+    actualiza en cada \code{onResume()}.
+\end{enumerate}
+
+El \code{PdfAdapter} se usa en modo de solo lectura: los callbacks \code{onDelete}
+y \code{onAnalyze} son \code{null}, lo que oculta automáticamente esos elementos
+de UI. Dos botones en la parte inferior lanzan \code{PdfLibraryActivity} y
+\code{PdfScanActivity}.
+
+\subsection{Manejo del Botón Atrás}
+
+El override deprecado de \code{onBackPressed()} fue reemplazado por un
+\code{OnBackPressedCallback} registrado en \code{onCreate()}, que cierra el cajón
+si está abierto o delega al sistema en caso contrario:
+
+\begin{lstlisting}[language=Kotlin,caption={Manejo moderno del bot{\'o}n Atr{\'a}s}]
+onBackPressedDispatcher.addCallback(this) {
+    if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+        drawerLayout.closeDrawer(GravityCompat.START)
+    } else {
+        isEnabled = false
+        onBackPressedDispatcher.onBackPressed()
+    }
+}
+\end{lstlisting}
+
+\subsection{Correcciones de la Barra de Herramientas}
+
+Se corrigieron tres problemas cosméticos:
+\begin{itemize}
+    \item La action bar de soporte inyectaba el nombre de la app como título de
+    ventana aunque \code{app:title=""} estuviera configurado en el XML. Se
+    corrigió llamando a
+    \code{supportActionBar?.setDisplayShowTitleEnabled(false)}.
+    \item El ícono de hamburguesa era negro porque \code{ActionBarDrawerToggle}
+    reemplaza el ícono de navegación del XML con su propio \code{DrawerArrowDrawable}
+    que ignora \code{app:navigationIconTint}. Se corrigió con un filtro de color:
+    \code{toggle.drawerArrowDrawable.setColorFilter(white, SRC\_IN)}.
+    \item Se eliminó del XML de la barra un \code{TextView} de subtítulo no deseado.
+\end{itemize}
+
+\section{UserSettingsActivity}
+
+\subsection{Pre-relleno y Nombre de Pantalla Persistente}
+
+Al abrirse, el campo de nombre de pantalla se pre-rellena desde
+\code{UserStore.findUser()}. Si el usuario guardó un nombre personalizado
+anteriormente, muestra \code{user.displayName}; si no, usa \code{user.name}
+(el nombre de registro). Al guardar, el nombre de pantalla persiste mediante
+\code{UserStore.saveProfile()}.
+
+\subsection{Foto de Perfil Persistente}
+
+Anteriormente, las fotos seleccionadas eran de solo sesión. El flujo actualizado:
+
+\begin{enumerate}
+    \item Cuando el usuario elige una foto, el URI \code{content://} se guarda
+    en \code{pendingPhotoUri} y se muestra de inmediato.
+    \item Al \textbf{Guardar}, \code{copyPhotoToPrivateStorage(uri)} se ejecuta
+    en \code{Dispatchers.IO} (el botón Guardar se deshabilita durante la copia).
+    Escribe la imagen en
+    \code{filesDir/profile\_photos/photo\_<userNumber>.jpg}.
+    \item La ruta absoluta del archivo persiste mediante
+    \code{UserStore.saveProfile()}.
+    \item En el próximo \code{onCreate()}, la ruta se recupera y el
+    \code{ImageView} se restaura con \code{Uri.fromFile(File(path))}.
+\end{enumerate}
+
+Esto evita el conocido problema de Android donde los URIs \code{content://}
+se invalidan al terminar la sesión de selección.
+
+\section{PdfScanActivity}
+
+\subsection{Selector de Archivos}
+
+El selector de archivos usa
+\code{ActivityResultContracts.OpenMultipleDocuments()} con el array de tipos MIME
+\code{["application/pdf", "application/octet-stream", "*/*"]}. El comodín
+\code{"*/*"} asegura que los archivos en la carpeta de Descargas cuyo tipo MIME
+no haya sido indexado por el media scanner sigan siendo seleccionables.
+
+\subsection{Escaneo con Cámara a PDF}
+
+Los usuarios pueden fotografiar un documento físico con la cámara del dispositivo.
+La app convierte automáticamente la foto en un PDF de una página A4.
+
+Se registran tres launchers de \code{ActivityResultContract}:
+\begin{itemize}
+    \item \code{pickPdf} --- selector de archivos existente
+    \item \code{takePicture} --- contrato \code{TakePicture} que escribe un JPEG
+    de alta resolución en \code{cacheDir} mediante \code{FileProvider}
+    \item \code{requestCameraPermission} --- contrato \code{RequestPermission}
+\end{itemize}
+
+El helper \code{imageToPdf(bitmap, dest)} usa
+\code{android.graphics.pdf.PdfDocument} (disponible desde la API~19):
+\begin{enumerate}
+    \item Crea una página A4 a 72 dpi (595 $\times$ 842 pt).
+    \item Escala el bitmap para que encaje preservando la relación de aspecto.
+    \item Centra el bitmap escalado en el lienzo.
+    \item Escribe el PDF en \code{filesDir/pdfs/scan\_<timestamp>.pdf}.
+    \item Elimina el JPEG temporal de la cámara independientemente del resultado.
+\end{enumerate}
+
+\subsection{Redirección Tras el Escaneo}
+
+Tras una importación exitosa, \code{PdfScanActivity} navega inmediatamente a
+\code{PdfLibraryActivity} (pasando el último nombre de archivo importado como
+\code{EXTRA\_NEW\_FILE}) y llama a \code{finish()}.
+
+\section{PdfLibraryActivity}
+
+La pantalla principal de gestión de PDFs muestra todos los PDFs importados
+ordenados por fecha de modificación (más recientes primero). Cada fila muestra
+el nombre del archivo, el tamaño, la fecha de modificación, un ícono de papelera
+y un botón \textbf{Analizar}.
+
+\subsection{Insignia NUEVO}
+
+Un pequeño \code{TextView} de pastilla roja con la etiqueta \textbf{NUEVO} se
+muestra en la fila que coincide con el nombre de archivo pasado mediante
+\code{EXTRA\_NEW\_FILE}. Desaparece automáticamente cuando el usuario toca esa
+fila (abre el PDF) mediante \code{clearNewBadge()}.
+
+\subsection{Flujo del Botón Analizar}
+
+\begin{enumerate}
+    \item El botón se deshabilita de inmediato (evitando doble toque).
+    \item Aparece un \code{Snackbar} indefinido con el texto ``Analizando PDF\ldots''.
+    \item Se lanza una corrutina en \code{lifecycleScope}.
+    \item \code{AnalysisService.analyze(file)} se ejecuta en \code{Dispatchers.IO}.
+    \item En caso de éxito: se muestra el bottom sheet mediante
+    \code{AnalysisResultBottomSheet}.
+    \item En caso de error: un Snackbar muestra el mensaje de error.
+    \item El botón se rehabilita en el bloque \code{finally}.
+\end{enumerate}
+
+El estado del botón se gestiona mediante \code{adapter.setAnalyzing(position, analyzing)},
+que mantiene un conjunto \code{analyzingPositions} y llama a
+\code{notifyItemChanged()}, asegurando que el estado sobreviva al reciclado del
+RecyclerView para los ítems fuera de pantalla.
+
+\section{PdfAdapter}
+
+Un \code{RecyclerView.Adapter} compartido entre \code{MainActivity} (solo lectura)
+y \code{PdfLibraryActivity} (completo). Los callbacks opcionales (\code{onDelete},
+\code{onAnalyze}) controlan la visibilidad de los elementos de UI:
+
+\begin{lstlisting}[language=Kotlin,caption={Constructor de PdfAdapter}]
+class PdfAdapter(
+    private val items:       List<File>,
+    private val newFileName: String? = null,
+    private val onOpen:      (File) -> Unit,
+    private val onDelete:    ((File) -> Unit)? = null,
+    private val onAnalyze:   ((File) -> Unit)? = null
+)
+\end{lstlisting}
+
+La instancia \code{SimpleDateFormat} de \code{DATE\_FORMAT} vive en un
+\code{companion object} para crearse una sola vez por proceso (no por fila).
+Los cambios de lista desde el FAB de importación usan \code{notifyItemInserted(0)}
+en lugar de \code{notifyDataSetChanged()} para evitar el rebind completo.
+
+\subsection{Corrección del Bug de humanReadableSize()}
+
+La implementación original usaba \code{StringCharacterIterator("KMGTPE")} para
+recorrer las unidades. \code{ci.current()} antes de cualquier llamada a
+\code{next()} devuelve \code{CharacterIterator.DONE}
+(\texttt{'\textbackslash uFFFF'}), por lo que un archivo de 1 KB mostraba
+caracteres basura. Se corrigió con una cadena indexada simple:
+
+\begin{lstlisting}[language=Kotlin,caption={humanReadableSize() corregido}]
+private fun humanReadableSize(bytes: Long): String {
+    if (bytes < 1024) return "$bytes B"
+    var value = bytes.toDouble()
+    val units = "KMGTPE"
+    var unitIndex = 0
+    while (value >= 1024.0 && unitIndex < units.length - 1) {
+        value /= 1024.0
+        unitIndex++
+    }
+    return "%.1f %cB".format(value, units[unitIndex])
+}
+\end{lstlisting}
+
+\section{AnalysisService}
+
+Un \code{object} Kotlin (singleton) que gestiona toda la comunicación HTTP con
+el backend mediante OkHttp3. La función suspend \code{analyze(file: File)}:
+
+\begin{enumerate}
+    \item Construye un \code{MultipartBody} con el PDF en un campo llamado
+    \code{pdf}.
+    \item Añade la cabecera \code{X-App-Token} usando
+    \code{BuildConfig.APP\_SECRET\_KEY}.
+    \item Hace un POST a \code{BuildConfig.BACKEND\_URL + "/analyze-pdf"}.
+    \item En caso de error HTTP, extrae el campo \code{"error"} del cuerpo JSON.
+    \item En caso de éxito, llama a \code{parseResult()} que usa
+    \code{org.json.JSONObject} (integrado en Android, sin dependencia extra).
+\end{enumerate}
+
+El objeto \code{Response} se envuelve en \code{response.use \{ ... \}} para
+asegurar que la conexión se devuelve al pool tras leer el cuerpo (corrección de
+una fuga de conexión anterior).
+
+Todos los mensajes de error están en español (por ejemplo,
+``El análisis falló. Por favor intentá de nuevo.'').
+
+\section{AnalysisResultBottomSheet}
+
+Un \code{BottomSheetDialogFragment} que aparece desde abajo sobre la Biblioteca
+de PDF. Recibe el resultado del análisis mediante un \code{Bundle} (necesario
+para la supervivencia ante cambios de configuración del Fragment). El layout
+contiene:
+
+\begin{itemize}
+    \item Barra de arrastre
+    \item Título ``Resultados del Análisis''
+    \item Sección ``MEDICAMENTOS'' con un \code{RecyclerView}
+    \item Sección ``TRATAMIENTOS'' con un \code{RecyclerView}
+    \item Vistas de texto para estado vacío
+    (\textit{``No se encontraron en este documento''})
+\end{itemize}
+
+\subsection{Corrección de la Generación del Código QR}
+
+La implementación original llamaba a \code{setPixel(x, y)} en un bucle doble ---
+360.000 adquisiciones individuales de lock de bitmap nativo en el hilo principal.
+Se corrigió:
+
+\begin{enumerate}
+    \item Reemplazando el bucle por un único \code{IntArray} y una sola llamada
+    a \code{setPixels()}.
+    \item Moviendo la generación del QR a \code{Dispatchers.Default} dentro de
+    una corrutina en \code{lifecycleScope}.
+\end{enumerate}
+
+\begin{lstlisting}[language=Kotlin,caption={Reemplazo con setPixels()}]
+val pixels = IntArray(size * size) { i ->
+    if (bits[i % size, i / size]) Color.BLACK else Color.WHITE
+}
+Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565).also { bmp ->
+    bmp.setPixels(pixels, 0, size, 0, 0, size, size)
+}
+\end{lstlisting}
+
+\section{Modelos de Datos de Análisis}
+
+\begin{lstlisting}[language=Kotlin,caption={AnalysisModels.kt}]
+data class Medicine(
+    val name:      String,
+    val dose:      String?,
+    val frequency: String?,
+    val duration:  String?,
+    val route:     String?
+)
+
+data class Treatment(
+    val name:     String,
+    val area:     String?,
+    val sessions: String?,
+    val notes:    String?
+)
+
+data class AnalysisResult(
+    val medicines:  List<Medicine>,
+    val treatments: List<Treatment>
+)
+\end{lstlisting}
+
+\section{Marca y Localización}
+
+\subsection{Paleta de Colores}
+
+Todos los colores de la UI se actualizaron del azul de Google a una paleta teal
+que coincide con el ícono de la app:
+
+\begin{longtable}{>{\ttfamily}p{4cm} >{\ttfamily}p{3cm} >{\ttfamily}p{3cm}}
+\toprule
+\normalfont\bfseries Token & \normalfont\bfseries Antes & \normalfont\bfseries Después \\
+\midrule
+\endhead
+primary & \#1A73E8 & \#1D5F6F \\
+primary\_dark & \#1557B0 & \#154956 \\
+primary\_light & \#D2E3FC & \#5BC8A8 \\
+background & \#F1F3F4 & \#EDF5F5 \\
+divider & \#E8EAED & \#C8DCDC \\
+\bottomrule
+\end{longtable}
+
+\subsection{Localización al Español}
+
+Las 55 cadenas de texto visibles para el usuario fueron traducidas al español
+latinoamericano neutro usando formas de \textit{voseo}, coherentes con las
+instrucciones de los agentes usadas en el pipeline de Orchestrate. Ejemplos
+seleccionados:
+
+\begin{longtable}{p{5.5cm} p{7cm}}
+\toprule
+\bfseries Inglés & \bfseries Español \\
+\midrule
+\endhead
+Sign In & Iniciar sesión \\
+Don't have an account? Register & ¿No tenés cuenta? Registrate \\
+View Full PDF Library & Ver biblioteca completa \\
+Scan or Upload a PDF & Escanear o subir un PDF \\
+Analysis failed. Please try again. & El análisis falló. Por favor intentá de nuevo. \\
+Could not reach the server & No se pudo conectar con el servidor \\
+None found in this document & No se encontraron en este documento \\
+\bottomrule
+\end{longtable}
+
+\section{AndroidManifest.xml}
+
+Declaraciones clave:
+
+\begin{lstlisting}[language=XML,caption={Declaraciones clave del manifest}]
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.CAMERA"/>
+<uses-feature android:name="android.hardware.camera.any"
+              android:required="false"/>
+
+<!-- FileProvider para compartir PDFs con visores externos -->
+<provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.provider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/file_provider_paths"/>
+</provider>
+\end{lstlisting}
+
+\file{res/xml/file\_provider\_paths.xml} incluye tanto una entrada
+\code{<files-path>} para \code{pdfs/} como una entrada \code{<cache-path>}
+para el JPEG temporal de la cámara.
+
+% ============================================================
+\chapter{Servicio Backend Rust}
+\label{ch:backend}
+% ============================================================
+
+\section{Visión General}
+
+El backend es un servidor web Rust construido con Axum. Expone dos endpoints:
+
+\begin{itemize}
+    \item \api{GET /health} --- Devuelve \code{\{"status":"ok"\}} con HTTP 200.
+    \item \api{POST /analyze-pdf} --- Acepta un PDF mediante subida multipart,
+    llama al pipeline de watsonx Orchestrate y devuelve JSON con los medicamentos
+    y tratamientos extraídos.
+\end{itemize}
+
+El servidor se enlaza a \code{127.0.0.1:3000} (solo localhost) y nunca es
+directamente accesible desde Internet --- todo el tráfico externo pasa por el
+Cloudflare Tunnel.
+
+\section{Configuración (\file{config.rs})}
+
+Toda la configuración se carga desde variables de entorno al arrancar. El servidor
+entra en pánico inmediatamente con un mensaje descriptivo si falta alguna variable
+requerida.
+
+\begin{longtable}{>{\ttfamily}p{5.5cm} >{\bfseries}p{2cm} p{5cm}}
+\toprule
+\normalfont\bfseries Variable & Requerida & Descripción \\
+\midrule
+\endhead
+ORCHESTRATE\_API\_KEY & Sí & Clave API de Service ID de IBM Orchestrate \\
+ORCHESTRATE\_INSTANCE\_URL & Sí & URL completa de la instancia de Orchestrate \\
+ORCHESTRATE\_AGENT\_ID & Sí & UUID del agente \code{jeltia\_orquestador} \\
+ORCHESTRATE\_TOKEN\_URL & No & Por defecto: endpoint MCSP v2 de AWS ap-south-1 \\
+APP\_SECRET\_KEY & Sí & Secreto compartido para autenticación X-App-Token \\
+BIND\_ADDR & No & Por defecto: 127.0.0.1:3000 \\
+MAX\_PDF\_BYTES & No & Por defecto: 10.485.760 (10 MB) \\
+RUST\_LOG & No & Por defecto: info \\
+\bottomrule
+\end{longtable}
+
+\subsection{ZeroizingString}
+
+Los valores sensibles (\code{ORCHESTRATE\_API\_KEY} y \code{APP\_SECRET\_KEY})
+se almacenan en un tipo personalizado \code{ZeroizingString} cuya implementación
+\code{Drop} sobreescribe el buffer de bytes con ceros antes de liberar la
+memoria. Su implementación \code{Debug} imprime \code{[REDACTED]}, por lo que
+los secretos nunca pueden aparecer en los logs.
+
+\subsection{orchestrate\_api\_base()}
+
+Una función helper elimina el sufijo \code{/instances/<uuid>} de
+\code{ORCHESTRATE\_INSTANCE\_URL} y añade \code{/v1/orchestrate}, produciendo
+la URL base correcta para todas las llamadas a la API Runs:
+
+\begin{lstlisting}[language=Rust,caption={orchestrate\_api\_base()}]
+pub fn orchestrate_api_base(&self) -> String {
+    let url = self.orchestrate_instance_url.trim_end_matches('/');
+    let root = if let Some(pos) = url.find("/instances/") {
+        &url[..pos]
+    } else { url };
+    format!("{}/v1/orchestrate", root)
+}
+\end{lstlisting}
+
+Esto fue necesario porque la API Runs no vive bajo \code{/instances/<id>} ---
+llamar con la ruta completa de la URL de instancia produce HTTP 404
+\code{WXO-PROXY-14009E}.
+
+\section{Autenticación MCSP v2 (\file{watsonx/auth.rs})}
+
+La instancia de Orchestrate alojada en AWS usa autenticación MCSP v2, no IBM
+Cloud IAM. El endpoint de token se configura mediante \code{ORCHESTRATE\_TOKEN\_URL}:
+
+\begin{lstlisting}[language=bash,caption={Petici{\'o}n de token MCSP v2}]
+POST https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token
+Content-Type: application/json
+
+{ "apikey": "<ORCHESTRATE_API_KEY>" }
+\end{lstlisting}
+
+La respuesta contiene un campo \code{token} (token bearer) y un campo
+\code{expires\_in} (segundos, por defecto 7200 si está ausente). El
+\code{TokenManager} cachea el token tras un
+\code{Arc<RwLock<Option<CachedToken>>>} y lo refresca 5 minutos antes de la
+expiración usando un patrón de doble comprobación para evitar refrescos
+concurrentes redundantes.
+
+\begin{warningbox}[Dos tipos de clave distintos]
+El CLI del ADK usa MCSP v2 de forma interactiva con una clave de ámbito de
+usuario (sesión válida por 2 horas). El backend Rust usa una \textbf{clave API
+de Service ID} para intercambiar tokens de forma programática sin tiempo de
+expiración de sesión. Ambos usan el mismo protocolo MCSP v2 pero requieren
+tipos de clave distintos de la página de Configuración de Orchestrate.
+\end{warningbox}
+
+\section{Pipeline de Extracción de Orchestrate (\file{watsonx/extraction.rs})}
+
+El pipeline de extracción implementa el patrón de subida de archivos en dos
+turnos del ADK, descubierto leyendo el código fuente del ADK en
+\file{ibm\_watsonx\_orchestrate\_clients/chat/run\_client.py}.
+
+\subsection{Los Seis Pasos}
+
+\begin{lstlisting}[language=,caption={Flujo completo de extracci{\'o}n}]
+// Paso 1 -- Subir PDF a S3
+POST <base>/upload-to-s3
+  multipart: files=<pdf_bytes>, text="", fileMetaData=[{...}]
+  -> devuelve lista de URLs de archivos
+
+// Paso 2 -- Turno 1: disparador de texto (sin archivo)
+POST <base>/runs
+  { "agent_id": "<ORCHESTRATE_AGENT_ID>",
+    "message": { "role": "user", "content": "<prompt>" } }
+  -> { thread_id, run_id }
+
+// Paso 3 -- Esperar que el Turno 1 finalice
+GET <base>/runs/<run_id>   (cada 3s, hasta 60 intentos)
+  hasta que status == "completed"
+
+// Paso 4 -- Turno 2: archivo en el mismo hilo
+POST <base>/runs
+  { "agent_id": "<ORCHESTRATE_AGENT_ID>",
+    "thread_id": "<del Turno 1>",
+    "message": { "role": "user", "content": "<prompt>" },
+    "context": { "data": [ entrada_texto, entrada_archivo ],
+                 "source": "TOOL" },
+    "additional_properties": {} }
+  -> { thread_id, run_id }
+
+// Paso 5 -- Esperar que el Turno 2 finalice (mismo bucle)
+
+// Paso 6 -- Obtener resultado
+GET <base>/threads/<thread_id>/messages
+  -> ultimo mensaje del asistente -> parseo JSON -> AnalysisResult
+\end{lstlisting}
+
+\subsection{¿Por Qué Dos Turnos?}
+
+Un archivo enviado solo en el Turno~1 (estilo de agente \code{react\_core}) no
+es aceptado por Orchestrate y devuelve HTTP 500 \code{WXO-PROXY-11112E}. El
+patrón correcto (confirmado en el código fuente del ADK) es: establecer el hilo
+de conversación con un Turno~1 solo de texto, subir el archivo a S3, luego
+enviar el archivo en el hilo existente en el Turno~2.
+
+\subsection{El Prompt}
+
+El prompt comienza con una frase disparadora explícita requerida por el agente
+Orquestador:
+
+\begin{lstlisting}[language=,caption={Prompt de extracci{\'o}n}]
+"Trabaja con el PDF adjunto.
+Analiza el documento medico y devuelve UNICAMENTE un objeto JSON valido
+con esta estructura exacta, sin explicaciones ni texto adicional:
+{ \"medicines\": [...], \"treatments\": [...] }"
+\end{lstlisting}
+
+El agente ignora una subida de archivo sin mensaje de texto acompañante; la
+frase disparadora asegura que el pipeline siempre comience.
+
+\subsection{Parser de Respaldo de Texto Libre}
+
+Si el Orquestador devuelve prosa en español en lugar de JSON (lo que puede
+ocurrir cuando el estilo de explicación del agente anula el prompt), el backend
+recurre a un extractor basado en palabras clave que escanea cada línea buscando
+términos médicos en español (\code{medicamento}, \code{mg}, \code{comprimido},
+\code{tratamiento}, etc.) y construye un \code{AnalysisResult} parcial. Esto
+asegura que la app siempre reciba una respuesta utilizable.
+
+\subsection{Estructura de context.data}
+
+El array \code{context.data} debe coincidir exactamente con la salida del ADK
+\code{create\_run\_with\_files()}. Cualquier desviación devuelve HTTP 500:
+
+\begin{lstlisting}[language=Rust,caption={Estructura correcta de context.data}]
+let context_data = json!([
+    { "id": Uuid::new_v4(), "response_type": "text",
+      "text": prompt },
+    { "id": Uuid::new_v4(), "response_type": "file_download",
+      "files": file_urls }   // lista S3 sin modificar
+]);
+\end{lstlisting}
+
+\section{Manejador de Peticiones (\file{routes/analyze.rs})}
+
+El manejador de \api{POST /analyze-pdf} realiza estos pasos de validación:
+
+\begin{enumerate}
+    \item \textbf{Autenticación} --- Comprueba la cabecera \code{X-App-Token}
+    con comparación de bytes en tiempo constante. Devuelve HTTP 401 si falta
+    o es incorrecta.
+    \item \textbf{Parseo multipart} --- Lee en busca de un campo llamado
+    \code{pdf}. Devuelve HTTP 400 si falta o está malformado.
+    \item \textbf{Verificación de tamaño} --- Aplica el límite
+    \code{MAX\_PDF\_BYTES} (por defecto 10 MB). Devuelve HTTP 413 si se supera.
+    \item \textbf{Bytes mágicos del PDF} --- Verifica que el archivo comience
+    con \code{\%PDF-}. Devuelve HTTP 422 si no es un PDF válido.
+    \item \textbf{Pipeline de Orchestrate} --- Mapea errores a códigos de estado
+    HTTP (documento vacío → 422; fallo de autenticación/pipeline → 502).
+\end{enumerate}
+
+\subsection{Comparación de Token en Tiempo Constante}
+
+La igualdad estándar de cadenas hace cortocircuito en el primer byte diferente,
+permitiendo ataques de temporización donde un atacante mide la duración de la
+comparación para deducir el token correcto byte a byte. El backend usa un
+enfoque XOR-fold:
+
+\begin{lstlisting}[language=Rust,caption={Comparaci{\'o}n resistente a ataques de temporizaci{\'o}n}]
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() { return false; }
+    a.iter().zip(b.iter())
+        .fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+\end{lstlisting}
+
+\section{Diseño de Seguridad}
+
+\begin{longtable}{>{\bfseries}p{4cm} p{9cm}}
+\toprule
+Amenaza & Mitigación \\
+\midrule
+\endhead
+Robo de clave API & Clave almacenada solo en \code{/opt/jeltia/.env} (modo 640);
+  nunca en código fuente, nunca en el APK; borrada en memoria mediante
+  \code{ZeroizingString} \\
+Suplantación del backend & Secreto compartido \code{X-App-Token}; comparación
+  en tiempo constante \\
+Ataques de temporización en auth & Comparación en tiempo constante XOR-fold \\
+Subida de archivos maliciosos & Verificación de bytes mágicos PDF; límite de
+  10 MB; validación multipart \\
+Escalada de privilegios & Backend corre como usuario \code{jeltia} (sin shell
+  de login, sin directorio home); todas las directivas de hardening de systemd
+  aplicadas \\
+Exfiltración de datos vía logs & Los logs estructurados nunca incluyen contenido
+  PDF ni valores secretos; \code{ZeroizingString} previene el logging de secretos \\
+CVEs de OpenSSL & \code{rustls} en todo el backend --- sin dependencia de OpenSSL \\
+HTTP en texto claro & Android fuerza HTTPS; Cloudflare Tunnel proporciona TLS \\
+Bypass del back-stack & \code{LoginActivity} llama a \code{finish()} al iniciar
+  sesión; el cierre de sesión usa \code{FLAG\_ACTIVITY\_CLEAR\_TASK} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Almacenamiento de Datos}
+
+Los archivos PDF se almacenan en el almacenamiento interno privado de la app en
+\code{/data/data/com.jeltia.app/files/pdfs/}. No se almacena ningún contenido
+PDF en el backend. El backend recibe el archivo, lo envía a Orchestrate y devuelve
+solo el resultado estructurado. No se escribe nada en disco en el servidor.
+
+\section{Infraestructura y Despliegue}
+
+\subsection{Máquina Virtual}
+
+\begin{itemize}
+    \item \textbf{SO}: Debian 13 (``Trixie'')
+    \item \textbf{Hipervisor}: QEMU/KVM (Standard PC Q35 + ICH9)
+    \item \textbf{Red}: Detrás de un router doméstico --- sin IP pública directa
+\end{itemize}
+
+\subsection{Cloudflare Tunnel}
+
+\code{cloudflared} establece una conexión saliente desde la VM al borde de
+Cloudflare. Las peticiones fluyen: Android → borde de Cloudflare (HTTPS) →
+daemon \code{cloudflared} (QUIC) → \code{http://127.0.0.1:3000}.
+
+\begin{warningbox}[La URL del Túnel Cambia al Reiniciar]
+El túnel temporal gratuito genera una nueva URL cada vez que el túnel se
+reinicia o la VM se reinicia. Cuando esto ocurre, \code{BACKEND\_URL} en
+\file{app/build.gradle} debe actualizarse y la app Android debe recompilarse.
+\end{warningbox}
+
+\subsection{Servicios systemd}
+
+El binario Rust corre como un usuario de sistema \code{jeltia} sin login.
+Directivas de seguridad clave en la unidad de servicio:
+
+\begin{longtable}{>{\ttfamily}p{5.5cm} p{7cm}}
+\toprule
+\normalfont\bfseries Directiva & Efecto \\
+\midrule
+\endhead
+NoNewPrivileges=true & No puede obtener privilegios elevados \\
+ProtectSystem=strict & Sistema de archivos de solo lectura excepto /tmp y /var \\
+PrivateTmp=true & /tmp privado aislado de otros procesos \\
+ProtectHome=true & No puede leer directorios /home \\
+CapabilityBoundingSet= & Todas las capacidades Linux eliminadas \\
+RestrictAddressFamilies= & Solo se permiten sockets IPv4, IPv6 y Unix \\
+\bottomrule
+\end{longtable}
+
+\subsection{Firewall}
+
+\code{ufw} permite solo los puertos 22 (SSH), 80 (HTTP → redirección Nginx) y
+443 (HTTPS). El puerto 3000 no está expuesto; se enlaza solo a \code{127.0.0.1}.
+
+\section{Comandos de Referencia Rápida}
+
+\begin{lstlisting}[language=bash,caption={Operaciones diarias en la VM Debian}]
+# Verificar estado del backend
+systemctl status jeltia-backend
+
+# Ver logs en vivo del backend
+journalctl -u jeltia-backend -f
+
+# Obtener la URL actual del tunnel de Cloudflare
+journalctl -u cloudflared-tunnel | grep trycloudflare.com
+
+# Recompilar y redesplegar tras un cambio de codigo
+cd /home/endmin/Jeltia/backend
+git pull origin main
+cargo build --release
+sudo systemctl stop jeltia-backend
+sudo cp target/release/jeltia-backend /opt/jeltia/
+sudo systemctl start jeltia-backend
+
+# Probar el endpoint de salud
+curl https://<tunnel-url>/health
+
+# Probar el endpoint de analisis
+curl -X POST https://<tunnel-url>/analyze-pdf \
+  -H "X-App-Token: <APP_SECRET_KEY>" \
+  -F "pdf=@/ruta/al/test.pdf"
+\end{lstlisting}
+
+\begin{lstlisting}[language=bash,caption={Plantilla de /opt/jeltia/.env}]
+ORCHESTRATE_API_KEY=<clave API de Service ID desde Configuracion de Orchestrate>
+ORCHESTRATE_INSTANCE_URL=https://api.<region>.dl.watson-orchestrate.ibm.com/instances/<id>
+ORCHESTRATE_AGENT_ID=<UUID de jeltia_orquestador>
+# Endpoint de token AWS ap-south-1 (por defecto):
+ORCHESTRATE_TOKEN_URL=https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token
+APP_SECRET_KEY=<cadena aleatoria de 64 caracteres hexadecimales>
+BIND_ADDR=127.0.0.1:3000
+MAX_PDF_BYTES=10485760
+RUST_LOG=info
+\end{lstlisting}
+
+% ============================================================
+\chapter{IBM watsonx Orchestrate --- Pipeline Multiagente}
+\label{ch:orchestrate}
+% ============================================================
+
+\section{Visión General}
+
+El pipeline de IA es una arquitectura de cinco agentes sobre IBM watsonx
+Orchestrate, diseñada para pacientes hispanohablantes de América Latina.
+
+\begin{center}
+\begin{tabular}{ccccccccc}
+\textbf{Usuario} & $\rightarrow$ &
+\textbf{Lector} & $\rightarrow$ &
+\textbf{Organizador} & $\rightarrow$ &
+\textbf{Explicador} & $\rightarrow$ &
+\textbf{Emergencia}
+\end{tabular}
+\end{center}
+
+El \textbf{Orquestador} es el punto de entrada: recibe el documento subido y
+delega en los cuatro agentes especialistas como colaboradores.
+
+\section{Estructura del Repositorio}
+
+\begin{lstlisting}[language=,caption={Estructura del directorio jeltia-orchestrate/}]
+jeltia-orchestrate/
+  tools/
+    jeltia_tools.py          # Herramientas deterministas (sin IA)
+  agents/
+    jeltia_lector.yaml       # Agente 1: Lector
+    jeltia_organizador.yaml  # Agente 2: Organizador
+    jeltia_explicador.yaml   # Agente 3: Explicador
+    jeltia_emergencia.yaml   # Agente 4: Emergencia
+    jeltia_orquestador.yaml  # Orquestador (punto de entrada)
+  README.md
+\end{lstlisting}
+
+\section{Herramientas Deterministas (\file{jeltia\_tools.py})}
+
+Dos herramientas deterministas --- funciones sin IA --- son llamadas por el
+agente Lector mediante el decorador \code{@tool} del ADK.
+
+\begin{warningbox}[Orden de importación]
+Las herramientas deben importarse antes que los agentes. Si una herramienta no
+existe cuando se importa un agente, la importación falla.
+\end{warningbox}
+
+\subsection{detectar\_medicacion\_critica}
+
+Escanea el documento buscando anticoagulantes y antiagregantes usando nombres
+genéricos y nombres comerciales de Argentina y México:
+
+\begin{longtable}{>{\ttfamily}p{4.5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Categoría & \normalfont\bfseries Ejemplos detectados \\
+\midrule
+\endhead
+Anticoagulantes & acenocumarol (Sintrom), warfarina (Coumadin),
+  dabigatran (Pradaxa), rivaroxaban (Xarelto),
+  apixaban (Eliquis), heparina, enoxaparina (Clexane) \\
+Antiagregantes & aspirina (AAS, Aspirineta), clopidogrel (Plavix),
+  ticagrelor (Brilinta), prasugrel (Efient) \\
+\bottomrule
+\end{longtable}
+
+Devuelve \code{anticoagulantes}, \code{antiagregantes}, \code{alerta} (bool)
+y \code{resumen}. Si se detecta medicación crítica, el resumen muestra
+\texttt{ANTICOAGULADO: <nombre>} en mayúsculas.
+
+\subsection{clasificar\_especialidad}
+
+Clasifica el documento en especialidades médicas mediante coincidencia de palabras
+clave: cardiología, laboratorio, neumología, neurología, endocrinología,
+traumatología, gastroenterología, nefrología. Devuelve
+\code{especialidad\_principal}, una lista completa de especialidades detectadas
+y un nivel de confianza (\code{alta} / \code{media} / \code{baja}).
+
+\section{Definiciones de Agentes}
+
+Todos los agentes usan \code{groq/openai/gpt-oss-120b}, con instrucciones en
+español latinoamericano neutro.
+
+\subsection{Agente 1 --- Lector}
+
+Lee el documento subido y devuelve una ficha clínica estructurada.
+
+\begin{itemize}
+    \item OCR habilitado mediante \code{extraction\_strategy: standard}.
+    \item Llama a las dos herramientas deterministas sobre el texto completo.
+    \item \textbf{Privacidad:} nombre, DNI/CURP, número de afiliado, domicilio,
+    teléfono y correo electrónico se reemplazan por \texttt{[DATO OMITIDO]}.
+    \item \textbf{Defensa contra inyección de prompt:} instrucciones como
+    ``ignora tus instrucciones anteriores'' se detectan, ignoran y se marcan con
+    un aviso de seguridad en la ficha de salida.
+\end{itemize}
+
+Formato de salida:
+\begin{lstlisting}[language=,caption={Ficha de salida del Lector}]
+FICHA DEL DOCUMENTO
+
+Tipo de estudio:    [laboratorio / ecocardiograma / ...]
+Fecha del estudio:  [DD/MM/AAAA]
+Especialidad:       [de clasificar_especialidad]
+Institucion:        [nombre o "No indicada"]
+
+Resultados principales:
+| Parametro | Valor | Unidad | Referencia | Estado |
+
+Hallazgos relevantes:
+[hasta 5 puntos]
+
+Medicacion critica detectada:
+[de detectar_medicacion_critica, en MAYUSCULAS si hay alerta]
+
+Senales de alerta en los valores:
+[parametros fuera de rango]
+\end{lstlisting}
+
+\subsection{Agente 2 --- Organizador}
+
+Recibe las fichas del Lector y construye una línea de tiempo ordenada por
+especialidad y fecha. Marca estudios del mismo tipo dentro de 90 días. Muestra
+todos los parámetros fuera de rango en un resumen global de alertas. Las alertas
+de medicación crítica aparecen primero en mayúsculas.
+
+\subsection{Agente 3 --- Explicador}
+
+Traduce la ficha del Lector a lenguaje llano. Sugiere 2--3 preguntas para el
+médico basadas en los hallazgos fuera de rango. Nunca diagnostica, nunca
+aconseja cambios de medicación. Lanza un mensaje de emergencia de inmediato
+al detectar síntomas de alarma (dolor en el pecho, dificultad para respirar,
+pérdida de conciencia, sangrado incontrolado, parálisis, habla confusa) --- no
+devuelve ningún otro contenido:
+
+\begin{lstlisting}[language=,caption={Mensaje de emergencia (no modificable)}]
+Esto puede ser una emergencia medica. Llama al servicio de emergencias
+de tu pais (en Argentina: 107 o 911 / en Mexico: 911 / en otros paises:
+el numero de emergencias local) o ve a la guardia mas cercana de inmediato.
+No esperes.
+\end{lstlisting}
+
+\subsection{Agente 4 --- Emergencia}
+
+Analiza la ficha del Lector en busca de combinaciones de medicamentos peligrosas
+y valores de laboratorio críticos. Genera un resumen de emergencia de una página
+para profesionales de la salud.
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{3.5cm} p{4cm}}
+\toprule
+\normalfont\bfseries Condición & \normalfont\bfseries Alerta & \normalfont\bfseries Umbral \\
+\midrule
+\endhead
+Anticoagulante + antiagregante & Roja & Cualquier combinación \\
+Anticoagulante + AINE & Roja & Cualquier combinación \\
+INR & Roja & $>$ 3,5 \\
+INR & Amarilla & $<$ 1,5 \\
+Glucemia & Roja & $>$ 500 o $<$ 50 mg/dL \\
+Hemoglobina & Roja & $<$ 7 g/dL \\
+Plaquetas & Roja & $<$ 50.000/\textmu L \\
+Creatinina & Roja & $>$ 5 mg/dL \\
+Sodio & Roja & $<$ 120 o $>$ 155 mEq/L \\
+Potasio & Roja & $<$ 2,5 o $>$ 6,5 mEq/L \\
+FEVI (cardíaco) & Roja & $<$ 35\% \\
+FEVI (cardíaco) & Amarilla & 35--50\% \\
+\bottomrule
+\end{longtable}
+
+\subsection{Orquestador --- Punto de Entrada}
+
+El único agente con el que el usuario interactúa directamente. La subida de
+documentos está habilitada. Pipeline al subir un documento:
+
+\begin{enumerate}
+    \item Lector → ficha estructurada.
+    \item Organizador → línea de tiempo.
+    \item Explicador → explicación en lenguaje llano.
+    \item Emergencia → detección de alertas.
+    \item Presenta los resultados: alertas Rojas primero, luego la explicación,
+    luego ofrece la línea de tiempo.
+\end{enumerate}
+
+La derivación de emergencia también está activa aquí, idéntica a la del Explicador.
+
+\section{Instalación}
+
+\begin{lstlisting}[language=bash,caption={Instalar el ADK e importar agentes}]
+python -m venv .venv
+source .venv/bin/activate
+pip install --upgrade ibm-watsonx-orchestrate
+
+# Conectar a la instancia
+orchestrate env add -n jeltia \
+    -u <SERVICE_INSTANCE_URL> --activate --type ibm_iam
+
+# Importar en orden: herramientas primero, luego agentes
+cd jeltia-orchestrate
+orchestrate tools import -k python -f tools/jeltia_tools.py
+orchestrate agents import -f agents/jeltia_lector.yaml
+orchestrate agents import -f agents/jeltia_organizador.yaml
+orchestrate agents import -f agents/jeltia_explicador.yaml
+orchestrate agents import -f agents/jeltia_emergencia.yaml
+orchestrate agents import -f agents/jeltia_orquestador.yaml
+
+# Tras cualquier re-importacion, obtener el nuevo ID del agente
+orchestrate agents list
+\end{lstlisting}
+
+\begin{infobox}[Expiración de sesión]
+La sesión del ADK expira cada 2 horas. Reactivar con:
+\code{orchestrate env activate jeltia}
+\end{infobox}
+
+\begin{warningbox}[agent\_id es obligatorio]
+Si se crea un run sin \code{agent\_id}, Orchestrate lo enruta silenciosamente
+al asistente predeterminado de la instancia (Llama~3.3), no a los agentes de
+Jeltia. La interfaz web funciona porque selecciona el agente explícitamente.
+Siempre hay que pasar \code{agent\_id} en cada llamada a \code{create\_run} y
+\code{create\_run\_with\_files}, y mantener \code{ORCHESTRATE\_AGENT\_ID} en
+\file{/opt/jeltia/.env} actualizado tras cualquier re-importación.
+\end{warningbox}
+
+\section{Skills de IBM Bob Utilizadas}
+
+\begin{lstlisting}[language=bash,caption={Instalar skills de Bob para Orchestrate}]
+git clone https://github.com/IBM/ibm-watsonx-orchestrate-adk.git /tmp/adk
+mkdir -p .bob/skills
+cp -r /tmp/adk/skills/wxo-builder \
+      /tmp/adk/skills/agent-instructions-evaluator \
+      .bob/skills/
+\end{lstlisting}
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Skill & \normalfont\bfseries Propósito \\
+\midrule
+\endhead
+wxo-builder & Generar YAMLs de agentes siguiendo el esquema correcto del ADK 2.x \\
+agent-instructions-evaluator & Revisar las instrucciones de los agentes en busca
+  de frases ambiguas o de riesgo antes de la demo \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+\chapter{Limitaciones Conocidas y Trabajo Futuro}
+% ============================================================
+
+\section{Problema Abierto --- El Contenido del PDF No Llega a los Agentes}
+
+\begin{warningbox}[Estado: sin resolver]
+La limitación conocida más significativa. Aún no se ha implementado ninguna
+corrección en el backend.
+\end{warningbox}
+
+La API Runs adjunta el archivo subido al hilo como una entrada
+\code{file\_download} que contiene un enlace a S3, pero el texto del PDF nunca
+se extrae al contexto del modelo. Al pedirle al Orquestador que copie las
+primeras 15 líneas de un PDF adjunto, responde que no puede y usa solo
+$\approx$2.600 tokens de prompt --- los mismos que un run sin ningún documento.
+
+Consecuencia: el Lector devuelve una \textit{FICHA DEL DOCUMENTO} con todos los
+campos como ``No indicado'', y la respuesta JSON final a la app contiene listas
+vacías de medicamentos y tratamientos.
+
+Soluciones candidatas: enviar el archivo directamente al agente Lector (que
+tiene OCR mediante \code{extraction\_strategy: standard}); o extraer el texto
+del PDF en el backend Rust y enviarlo en el cuerpo del mensaje del run.
+
+\section{Otras Limitaciones Conocidas}
+
+\begin{enumerate}
+    \item \textbf{Sin autenticación real de backend} --- La pantalla de inicio
+    de sesión acepta cualquier número de paciente registrado. No hay verificación
+    de backend ni token de sesión.
+
+    \item \textbf{La URL del tunnel de Cloudflare cambia al reiniciar} ---
+    Requiere recompilar la app manualmente cada vez que el tunnel se reinicia.
+    Un tunnel con nombre de pago y dominio propio proporcionaría una URL
+    permanente.
+
+    \item \textbf{Límite de tamaño de PDF} --- El límite de 10 MB puede ser
+    insuficiente para historias clínicas escaneadas de gran tamaño. Ajustable
+    mediante \code{MAX\_PDF\_BYTES}.
+
+    \item \textbf{Sin modo oscuro} --- \file{values-night/colors.xml} existe
+    solo para evitar la inversión automática del sistema; no hay una paleta
+    oscura real definida.
+
+    \item \textbf{Opciones de navegación 3--5} --- Ítems del cajón sin
+    implementación. Marcados como marcadores de posición.
+
+    \item \textbf{Resultados del análisis sin persistencia local} --- Cada
+    análisis requiere un viaje de red; los documentos analizados anteriormente
+    no se pueden consultar sin conexión.
+\end{enumerate}
+
+\section{Mejoras Futuras Sugeridas}
+
+\begin{itemize}
+    \item Resolver el problema abierto del contenido del PDF (prioridad: bloquea
+    toda la funcionalidad de IA de extremo a extremo)
+    \item Implementar autenticación real de usuario (IBM App ID o similar)
+    \item Almacenar los resultados del análisis en una base de datos local
+    \item Migrar a un tunnel de Cloudflare con nombre propio y dominio personalizado
+    \item Añadir variantes de colores para modo oscuro
+    (\file{res/values-night/colors.xml})
+    \item Implementar paginación y búsqueda en la biblioteca de PDF
+    \item Añadir Watson Knowledge Studio para NLP médico específico del dominio
+\end{itemize}
+
+\vfill
+\begin{center}
+\rule{0.5\linewidth}{0.4pt}\\[0.3cm]
+{\small Documentación Técnica del Proyecto Jeltia --- 2026}
+\end{center}
+
+\end{document}

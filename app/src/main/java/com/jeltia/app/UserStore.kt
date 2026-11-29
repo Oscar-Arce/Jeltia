@@ -22,6 +22,10 @@ object UserStore {
     private const val PREFS_NAME  = "jeltia_user_store"
     private const val KEY_USERS   = "users"
 
+    private fun prefs(context: Context) =
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
     data class User(
         val name:        String,
         val userNumber:  String,   // patient / client number
@@ -82,15 +86,13 @@ object UserStore {
 
     /** Wipes all stored users — used to clear legacy data after a schema change. */
     fun clearAll(context: Context) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit().remove(KEY_USERS).apply()
+        prefs(context).edit().remove(KEY_USERS).apply()
     }
 
     // ── Persistence ───────────────────────────────────────────────────────────
 
     private fun loadAll(context: Context): List<User> {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_USERS, null) ?: return emptyList()
+        val raw = prefs(context).getString(KEY_USERS, null) ?: return emptyList()
         return try {
             val arr = JSONArray(raw)
             (0 until arr.length()).map { i ->
@@ -119,9 +121,6 @@ object UserStore {
                 put("photoUri",    u.photoUri)
             })
         }
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_USERS, arr.toString())
-            .apply()
+        prefs(context).edit().putString(KEY_USERS, arr.toString()).apply()
     }
 }
