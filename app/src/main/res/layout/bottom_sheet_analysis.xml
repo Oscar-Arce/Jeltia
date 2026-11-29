@@ -110,9 +110,11 @@
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="24dp"
         android:text="@string/btn_generate_qr"
+        android:textColor="@color/white"
         android:textSize="14sp"
         app:cornerRadius="12dp"
         app:icon="@drawable/ic_qr_code"
+        app:iconTint="@color/white"
         app:iconGravity="textStart"
         android:backgroundTint="@color/primary"/>
 

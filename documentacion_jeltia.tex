@@ -858,6 +858,39 @@ Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565).also { bmp ->
 }
 \end{lstlisting}
 
+\subsection{Corrección del Botón ``Generar código QR''}
+
+El botón \code{btnGenerateQr} del layout \file{bottom\_sheet\_analysis.xml}
+aparecía como un rectángulo vacío sin texto ni ícono visibles. La causa raíz
+es un comportamiento del sistema de temas de \code{MaterialButton}: cuando se
+establece \code{android:backgroundTint} con un color personalizado, el botón
+omite la consulta a \code{colorOnPrimary} del tema para determinar el color
+del texto, y en su lugar usa el color de texto predeterminado del componente
+\code{MaterialButton} bajo \code{Theme.MaterialComponents}, que es
+\code{colorPrimary} (\texttt{\#1D5F6F}). El resultado es texto teal oscuro
+sobre fondo teal oscuro --- invisible para el usuario.
+
+La corrección consistió en añadir dos atributos explícitos al botón en el
+layout:
+
+\begin{lstlisting}[language=XML,caption={Correcci{\'o}n de visibilidad del bot{\'o}n QR}]
+<com.google.android.material.button.MaterialButton
+    android:id="@+id/btnGenerateQr"
+    ...
+    android:textColor="@color/white"
+    app:iconTint="@color/white"
+    android:backgroundTint="@color/primary"/>
+\end{lstlisting}
+
+\begin{itemize}
+    \item \code{android:textColor="@color/white"} --- fuerza el texto
+    ``Generar código QR'' a blanco, haciéndolo legible sobre el fondo teal.
+    \item \code{app:iconTint="@color/white"} --- fuerza el tint del ícono QR
+    a blanco. El \code{fillColor} declarado dentro del vector drawable es
+    irrelevante: \code{MaterialButton} siempre sobreescribe el color del ícono
+    con el tint configurado en el atributo \code{app:iconTint}.
+\end{itemize}
+
 \section{Modelos de Datos de Análisis}
 
 \begin{lstlisting}[language=Kotlin,caption={AnalysisModels.kt}]
@@ -1535,27 +1568,6 @@ agent-instructions-evaluator & Revisar las instrucciones de los agentes en busca
 \chapter{Limitaciones Conocidas y Trabajo Futuro}
 % ============================================================
 
-\section{Problema Abierto --- El Contenido del PDF No Llega a los Agentes}
-
-\begin{warningbox}[Estado: sin resolver]
-La limitación conocida más significativa. Aún no se ha implementado ninguna
-corrección en el backend.
-\end{warningbox}
-
-La API Runs adjunta el archivo subido al hilo como una entrada
-\code{file\_download} que contiene un enlace a S3, pero el texto del PDF nunca
-se extrae al contexto del modelo. Al pedirle al Orquestador que copie las
-primeras 15 líneas de un PDF adjunto, responde que no puede y usa solo
-$\approx$2.600 tokens de prompt --- los mismos que un run sin ningún documento.
-
-Consecuencia: el Lector devuelve una \textit{FICHA DEL DOCUMENTO} con todos los
-campos como ``No indicado'', y la respuesta JSON final a la app contiene listas
-vacías de medicamentos y tratamientos.
-
-Soluciones candidatas: enviar el archivo directamente al agente Lector (que
-tiene OCR mediante \code{extraction\_strategy: standard}); o extraer el texto
-del PDF en el backend Rust y enviarlo en el cuerpo del mensaje del run.
-
 \section{Otras Limitaciones Conocidas}
 
 \begin{enumerate}
@@ -1587,8 +1599,6 @@ del PDF en el backend Rust y enviarlo en el cuerpo del mensaje del run.
 \section{Mejoras Futuras Sugeridas}
 
 \begin{itemize}
-    \item Resolver el problema abierto del contenido del PDF (prioridad: bloquea
-    toda la funcionalidad de IA de extremo a extremo)
     \item Implementar autenticación real de usuario (IBM App ID o similar)
     \item Almacenar los resultados del análisis en una base de datos local
     \item Migrar a un tunnel de Cloudflare con nombre propio y dominio personalizado
