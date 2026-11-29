@@ -68,10 +68,12 @@ class PdfLibraryActivity : AppCompatActivity() {
         loadSavedPdfs()
 
         adapter = PdfAdapter(
-            items     = pdfList,
-            onOpen    = { file -> openPdf(file) },
-            onDelete  = { file -> deletePdf(file) },
-            onAnalyze = { file -> analyzePdf(file) }
+            items      = pdfList,
+            onOpen     = { file -> openPdf(file) },
+            onDelete   = { file -> deletePdf(file) },
+            onAnalyze  = { file -> analyzePdf(file) },
+            onShowQr   = { file -> showQrForFile(file) },
+            isAnalyzed = { file -> AnalysisCache.has(this, file.name) }
         )
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
@@ -97,7 +99,9 @@ class PdfLibraryActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val result = AnalysisService.analyze(file)
+                AnalysisCache.save(this@PdfLibraryActivity, file.name, result)
                 snackbar.dismiss()
+                adapter.notifyItemChanged(position) // refresh QR button visibility
                 AnalysisResultBottomSheet.newInstance(result)
                     .show(supportFragmentManager, "analysis_result")
             } catch (e: AnalysisException) {
@@ -107,6 +111,12 @@ class PdfLibraryActivity : AppCompatActivity() {
                 adapter.setAnalyzing(position, false)
             }
         }
+    }
+
+    private fun showQrForFile(file: File) {
+        val result = AnalysisCache.load(this, file.name) ?: return
+        AnalysisResultBottomSheet.newInstance(result)
+            .show(supportFragmentManager, "qr_result")
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -150,6 +160,7 @@ class PdfLibraryActivity : AppCompatActivity() {
     }
 
     private fun deletePdf(file: File) {
+        AnalysisCache.remove(this, file.name)
         file.delete()
         val idx = pdfList.indexOf(file)
         if (idx >= 0) {

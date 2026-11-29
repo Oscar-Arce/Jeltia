@@ -46,6 +46,12 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"/>
 
+        <!-- Register -->
+        <activity
+            android:name=".RegisterActivity"
+            android:exported="false"
+            android:parentActivityName=".LoginActivity"/>
+
         <!-- FileProvider for sharing local PDFs with external viewers -->
         <provider
             android:name="androidx.core.content.FileProvider"

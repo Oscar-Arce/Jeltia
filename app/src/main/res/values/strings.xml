@@ -7,9 +7,21 @@
     <string name="welcome_message">Welcome back</string>
     <string name="login_title">Sign In</string>
     <string name="login_subtitle">Enter your user number to continue</string>
-    <string name="hint_user_number">User Number</string>
+    <string name="hint_user_number">Patient Number</string>
     <string name="btn_login">Login</string>
-    <string name="error_empty_user_number">Please enter your user number</string>
+    <string name="btn_go_to_register">Don\'t have an account? Register</string>
+    <string name="error_empty_user_number">Please enter your patient number</string>
+
+    <!-- Register -->
+    <string name="register_subtitle">Create your account</string>
+    <string name="register_title">Register</string>
+    <string name="register_heading_subtitle">Fill in your details to get started</string>
+    <string name="hint_name">Full Name</string>
+    <string name="hint_hospital">Hospital or Insurance</string>
+    <string name="btn_register">Create Account</string>
+    <string name="btn_back_to_login">Already have an account? Sign In</string>
+    <string name="error_empty_name">Please enter your name</string>
+    <string name="error_empty_hospital">Please enter your hospital or insurance</string>
 
     <!-- Main / Navigation -->
     <string name="home_title">Welcome</string>
@@ -71,4 +83,12 @@
     <string name="analysis_none_found">None found in this document</string>
     <string name="analysis_analyzing">Analyzing PDF…</string>
     <string name="analysis_error">Analysis failed. Please try again.</string>
+
+    <!-- QR Code -->
+    <string name="pdf_btn_qr">Generate QR</string>
+    <string name="btn_generate_qr">Generate QR Code</string>
+    <string name="qr_dialog_title">QR Code</string>
+    <string name="qr_dialog_close">Close</string>
+    <string name="qr_image_desc">QR code with analysis results</string>
+    <string name="qr_scan_hint">Scan to view medicines and treatments</string>
 </resources>

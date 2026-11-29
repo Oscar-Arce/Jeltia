@@ -10,8 +10,9 @@ import com.google.android.material.textfield.TextInputLayout
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var tilUserNumber: TextInputLayout
-    private lateinit var etUserNumber: TextInputEditText
-    private lateinit var btnLogin: MaterialButton
+    private lateinit var etUserNumber:  TextInputEditText
+    private lateinit var btnLogin:      MaterialButton
+    private lateinit var btnRegister:   MaterialButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,6 +21,7 @@ class LoginActivity : AppCompatActivity() {
         tilUserNumber = findViewById(R.id.tilUserNumber)
         etUserNumber  = findViewById(R.id.etUserNumber)
         btnLogin      = findViewById(R.id.btnLogin)
+        btnRegister   = findViewById(R.id.btnRegister)
 
         btnLogin.setOnClickListener {
             val userNumber = etUserNumber.text?.toString()?.trim() ?: ""
@@ -36,6 +38,10 @@ class LoginActivity : AppCompatActivity() {
             }
             startActivity(intent)
             finish()
+        }
+
+        btnRegister.setOnClickListener {
+            startActivity(Intent(this, RegisterActivity::class.java))
         }
     }
 }

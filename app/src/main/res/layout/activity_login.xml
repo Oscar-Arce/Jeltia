@@ -104,7 +104,17 @@
                 android:textSize="16sp"
                 android:textStyle="bold"
                 app:cornerRadius="12dp"
-                android:backgroundTint="@color/primary"/>
+                android:backgroundTint="@color/primary"
+                android:layout_marginBottom="12dp"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRegister"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/btn_go_to_register"
+                android:textColor="@color/primary"
+                android:textSize="14sp"/>
 
         </LinearLayout>
     </androidx.cardview.widget.CardView>

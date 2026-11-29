@@ -13,21 +13,6 @@
             android:icon="@drawable/ic_pdf_file"
             android:title="@string/nav_option2"/>
 
-        <item
-            android:id="@+id/nav_option3"
-            android:icon="@drawable/ic_option3"
-            android:title="@string/nav_option3"/>
-
-        <item
-            android:id="@+id/nav_option4"
-            android:icon="@drawable/ic_option4"
-            android:title="@string/nav_option4"/>
-
-        <item
-            android:id="@+id/nav_option5"
-            android:icon="@drawable/ic_option5"
-            android:title="@string/nav_option5"/>
-
     </group>
 
     <item android:title="@string/nav_group_account">

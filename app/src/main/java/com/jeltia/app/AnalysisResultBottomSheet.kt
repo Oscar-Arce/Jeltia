@@ -1,13 +1,22 @@
 package com.jeltia.app
 
+import android.app.Dialog
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.button.MaterialButton
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
 
 class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
 
@@ -15,10 +24,6 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
         private const val ARG_MEDICINES  = "medicines"
         private const val ARG_TREATMENTS = "treatments"
 
-        /**
-         * Create a new instance with the analysis result.
-         * Medicines and treatments are passed as ArrayList<String> of formatted lines.
-         */
         fun newInstance(result: AnalysisResult): AnalysisResultBottomSheet {
             val sheet = AnalysisResultBottomSheet()
             sheet.arguments = Bundle().apply {
@@ -41,9 +46,9 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
         val medicines  = arguments?.getStringArrayList(ARG_MEDICINES)  ?: emptyList<String>()
         val treatments = arguments?.getStringArrayList(ARG_TREATMENTS) ?: emptyList<String>()
 
-        // ── Medicines ─────────────────────────────────────────────────────
-        val recyclerMedicines  = view.findViewById<RecyclerView>(R.id.recyclerMedicines)
-        val tvNoMedicines      = view.findViewById<TextView>(R.id.tvNoMedicines)
+        // ── Medicines ─────────────────────────────────────────────────────────
+        val recyclerMedicines = view.findViewById<RecyclerView>(R.id.recyclerMedicines)
+        val tvNoMedicines     = view.findViewById<TextView>(R.id.tvNoMedicines)
 
         if (medicines.isEmpty()) {
             recyclerMedicines.visibility = View.GONE
@@ -63,7 +68,7 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
             )
         }
 
-        // ── Treatments ────────────────────────────────────────────────────
+        // ── Treatments ────────────────────────────────────────────────────────
         val recyclerTreatments = view.findViewById<RecyclerView>(R.id.recyclerTreatments)
         val tvNoTreatments     = view.findViewById<TextView>(R.id.tvNoTreatments)
 
@@ -83,6 +88,74 @@ class AnalysisResultBottomSheet : BottomSheetDialogFragment() {
                     )
                 }
             )
+        }
+
+        // ── QR Code button ────────────────────────────────────────────────────
+        view.findViewById<MaterialButton>(R.id.btnGenerateQr).setOnClickListener {
+            showQrDialog(medicines, treatments)
+        }
+    }
+
+    // ── QR helpers ────────────────────────────────────────────────────────────
+
+    private fun showQrDialog(medicines: List<String>, treatments: List<String>) {
+        val text = buildQrText(medicines, treatments)
+        val bitmap = generateQrBitmap(text, 600) ?: return
+
+        val dialogView = LayoutInflater.from(requireContext())
+            .inflate(R.layout.dialog_qr_code, null)
+        dialogView.findViewById<ImageView>(R.id.ivQrCode).setImageBitmap(bitmap)
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(getString(R.string.qr_dialog_title))
+            .setView(dialogView)
+            .setPositiveButton(getString(R.string.qr_dialog_close), null)
+            .show()
+    }
+
+    private fun buildQrText(medicines: List<String>, treatments: List<String>): String {
+        val sb = StringBuilder()
+        sb.appendLine("=== JELTIA ANALYSIS ===")
+        sb.appendLine()
+        if (medicines.isNotEmpty()) {
+            sb.appendLine("MEDICINES:")
+            medicines.forEach { line ->
+                val parts = line.split("|", limit = 2)
+                val name    = parts.getOrElse(0) { line }.trim()
+                val details = parts.getOrElse(1) { "" }.trim()
+                sb.append("  - $name")
+                if (details.isNotEmpty()) sb.append(": $details")
+                sb.appendLine()
+            }
+            sb.appendLine()
+        }
+        if (treatments.isNotEmpty()) {
+            sb.appendLine("TREATMENTS:")
+            treatments.forEach { line ->
+                val parts = line.split("|", limit = 2)
+                val name    = parts.getOrElse(0) { line }.trim()
+                val details = parts.getOrElse(1) { "" }.trim()
+                sb.append("  - $name")
+                if (details.isNotEmpty()) sb.append(": $details")
+                sb.appendLine()
+            }
+        }
+        return sb.toString().trim()
+    }
+
+    private fun generateQrBitmap(text: String, size: Int): Bitmap? {
+        return try {
+            val hints = mapOf(EncodeHintType.MARGIN to 1)
+            val bits = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565)
+            for (x in 0 until size) {
+                for (y in 0 until size) {
+                    bmp.setPixel(x, y, if (bits[x, y]) Color.BLACK else Color.WHITE)
+                }
+            }
+            bmp
+        } catch (e: Exception) {
+            null
         }
     }
 }
