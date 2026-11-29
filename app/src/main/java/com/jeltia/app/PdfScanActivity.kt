@@ -24,9 +24,16 @@ import java.io.FileOutputStream
 
 class PdfScanActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_USER_KEY = "extra_user_key"
+    }
+
     private lateinit var btnSelectPdf:   MaterialButton
     private lateinit var btnScanCamera:  MaterialButton
     private lateinit var tvStatus:       TextView
+
+    /** Composite key "orgName/userNumber" scoping storage to this user. */
+    private var userKey: String = ""
 
     /** Temporary file that TakePicture writes the full-resolution image into. */
     private var cameraImageFile: File? = null
@@ -95,6 +102,7 @@ class PdfScanActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_pdf_scan)
+        userKey = intent.getStringExtra(EXTRA_USER_KEY) ?: ""
 
         val toolbar = findViewById<Toolbar>(R.id.toolbar)
         setSupportActionBar(toolbar)
@@ -175,11 +183,12 @@ class PdfScanActivity : AppCompatActivity() {
     }
 
     private fun pdfDir(): File =
-        File(filesDir, "pdfs").also { if (!it.exists()) it.mkdirs() }
+        File(filesDir, "pdfs/$userKey").also { if (!it.exists()) it.mkdirs() }
 
     private fun showImportResult(count: Int, lastFileName: String? = null) {
         if (count <= 0) return
         val intent = Intent(this, PdfLibraryActivity::class.java).apply {
+            putExtra(PdfLibraryActivity.EXTRA_USER_KEY, userKey)
             if (lastFileName != null)
                 putExtra(PdfLibraryActivity.EXTRA_NEW_FILE, lastFileName)
         }

@@ -77,11 +77,15 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         recyclerRecentPdfs.isNestedScrollingEnabled = false
 
         btnViewAllPdfs.setOnClickListener {
-            startActivity(Intent(this, PdfLibraryActivity::class.java))
+            startActivity(Intent(this, PdfLibraryActivity::class.java).apply {
+                putExtra(PdfLibraryActivity.EXTRA_USER_KEY, userKey())
+            })
         }
 
         btnScanPdf.setOnClickListener {
-            startActivity(Intent(this, PdfScanActivity::class.java))
+            startActivity(Intent(this, PdfScanActivity::class.java).apply {
+                putExtra(PdfScanActivity.EXTRA_USER_KEY, userKey())
+            })
         }
 
         onBackPressedDispatcher.addCallback(this) {
@@ -121,8 +125,11 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
     }
 
+    /** Composite key scoping storage for the current session's user. */
+    private fun userKey(): String = "$orgName/$userNumber"
+
     private fun loadRecentPdfs() {
-        val pdfDir = File(filesDir, "pdfs")
+        val pdfDir = File(filesDir, "pdfs/${userKey()}")
         val recent = pdfDir.listFiles { f -> f.extension.equals("pdf", ignoreCase = true) }
             ?.sortedByDescending { it.lastModified() }
             ?.take(RECENT_LIMIT)
@@ -155,8 +162,12 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.nav_option1 -> startActivity(Intent(this, PdfScanActivity::class.java))
-            R.id.nav_option2 -> startActivity(Intent(this, PdfLibraryActivity::class.java))
+            R.id.nav_option1 -> startActivity(Intent(this, PdfScanActivity::class.java).apply {
+                putExtra(PdfScanActivity.EXTRA_USER_KEY, userKey())
+            })
+            R.id.nav_option2 -> startActivity(Intent(this, PdfLibraryActivity::class.java).apply {
+                putExtra(PdfLibraryActivity.EXTRA_USER_KEY, userKey())
+            })
             R.id.nav_settings -> {
                 startActivity(Intent(this, UserSettingsActivity::class.java).apply {
                     putExtra(UserSettingsActivity.EXTRA_USER_NUMBER, userNumber)

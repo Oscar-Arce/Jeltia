@@ -6,17 +6,21 @@ import org.json.JSONObject
 
 /**
  * Persists analysis results keyed by PDF filename using SharedPreferences.
+ * Each user gets their own SharedPreferences file so their data never bleeds
+ * into another user's view on a shared device.
  * Values are stored as JSON strings so no extra library is needed.
  */
 object AnalysisCache {
 
-    private const val PREFS_NAME = "jeltia_analysis_cache"
+    // One prefs file per user: "jeltia_analysis_cache_<userKey>"
+    private fun prefsName(userKey: String) =
+        "jeltia_analysis_cache_${userKey.replace('/', '_')}"
 
-    private fun prefs(context: Context) =
+    private fun prefs(context: Context, userKey: String) =
         context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getSharedPreferences(prefsName(userKey), Context.MODE_PRIVATE)
 
-    fun save(context: Context, fileName: String, result: AnalysisResult) {
+    fun save(context: Context, userKey: String, fileName: String, result: AnalysisResult) {
         val json = JSONObject().apply {
             put("medicines", JSONArray().also { arr ->
                 result.medicines.forEach { m ->
@@ -40,14 +44,14 @@ object AnalysisCache {
                 }
             })
         }
-        prefs(context)
+        prefs(context, userKey)
             .edit()
             .putString(fileName, json.toString())
             .apply()
     }
 
-    fun load(context: Context, fileName: String): AnalysisResult? {
-        val raw = prefs(context).getString(fileName, null) ?: return null
+    fun load(context: Context, userKey: String, fileName: String): AnalysisResult? {
+        val raw = prefs(context, userKey).getString(fileName, null) ?: return null
         return try {
             val obj = JSONObject(raw)
             val medicines = mutableListOf<Medicine>()
@@ -56,10 +60,10 @@ object AnalysisCache {
                 val m = medArr.getJSONObject(i)
                 medicines.add(Medicine(
                     name      = m.getString("name"),
-                    dose      = m.optString("dose").takeIf      { it.isNotEmpty() },
-                    frequency = m.optString("frequency").takeIf { it.isNotEmpty() },
-                    duration  = m.optString("duration").takeIf  { it.isNotEmpty() },
-                    route     = m.optString("route").takeIf     { it.isNotEmpty() }
+                    dose      = m.optNonNullString("dose"),
+                    frequency = m.optNonNullString("frequency"),
+                    duration  = m.optNonNullString("duration"),
+                    route     = m.optNonNullString("route")
                 ))
             }
             val treatments = mutableListOf<Treatment>()
@@ -68,9 +72,9 @@ object AnalysisCache {
                 val t = treatArr.getJSONObject(i)
                 treatments.add(Treatment(
                     name     = t.getString("name"),
-                    area     = t.optString("area").takeIf     { it.isNotEmpty() },
-                    sessions = t.optString("sessions").takeIf { it.isNotEmpty() },
-                    notes    = t.optString("notes").takeIf    { it.isNotEmpty() }
+                    area     = t.optNonNullString("area"),
+                    sessions = t.optNonNullString("sessions"),
+                    notes    = t.optNonNullString("notes")
                 ))
             }
             AnalysisResult(medicines, treatments)
@@ -79,10 +83,15 @@ object AnalysisCache {
         }
     }
 
-    fun has(context: Context, fileName: String): Boolean =
-        prefs(context).contains(fileName)
+    fun has(context: Context, userKey: String, fileName: String): Boolean =
+        prefs(context, userKey).contains(fileName)
 
-    fun remove(context: Context, fileName: String) {
-        prefs(context).edit().remove(fileName).apply()
+    fun remove(context: Context, userKey: String, fileName: String) {
+        prefs(context, userKey).edit().remove(fileName).apply()
     }
+
+    // JSONObject.optString(key, "") returns the literal string "null" for JSON null.
+    // This helper returns null instead, and also treats blank strings as null.
+    private fun JSONObject.optNonNullString(key: String): String? =
+        if (isNull(key)) null else optString(key, "").takeIf { it.isNotBlank() }
 }

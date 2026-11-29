@@ -2,6 +2,7 @@ package com.jeltia.app
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -41,8 +42,11 @@ object AnalysisService {
             )
             .build()
 
+        // Resolve "analyze-pdf" against the base URL safely — avoids double-slash
+        // when BACKEND_URL ends with "/" and handles paths that don't.
+        val url = BuildConfig.BACKEND_URL.toHttpUrl().resolve("analyze-pdf")!!
         val request = Request.Builder()
-            .url("${BuildConfig.BACKEND_URL}/analyze-pdf")
+            .url(url)
             .addHeader("X-App-Token", BuildConfig.APP_SECRET_KEY)
             .post(requestBody)
             .build()
@@ -81,11 +85,11 @@ object AnalysisService {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 add(Medicine(
-                    name      = obj.optString("name",      "Desconocido"),
-                    dose      = obj.optString("dose",      "").takeIf { it.isNotBlank() },
-                    frequency = obj.optString("frequency", "").takeIf { it.isNotBlank() },
-                    duration  = obj.optString("duration",  "").takeIf { it.isNotBlank() },
-                    route     = obj.optString("route",     "").takeIf { it.isNotBlank() }
+                    name      = obj.optNonNullString("name")      ?: "Desconocido",
+                    dose      = obj.optNonNullString("dose"),
+                    frequency = obj.optNonNullString("frequency"),
+                    duration  = obj.optNonNullString("duration"),
+                    route     = obj.optNonNullString("route")
                 ))
             }
         }
@@ -95,14 +99,22 @@ object AnalysisService {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 add(Treatment(
-                    name     = obj.optString("name",     "Desconocido"),
-                    area     = obj.optString("area",     "").takeIf { it.isNotBlank() },
-                    sessions = obj.optString("sessions", "").takeIf { it.isNotBlank() },
-                    notes    = obj.optString("notes",    "").takeIf { it.isNotBlank() }
+                    name     = obj.optNonNullString("name")     ?: "Desconocido",
+                    area     = obj.optNonNullString("area"),
+                    sessions = obj.optNonNullString("sessions"),
+                    notes    = obj.optNonNullString("notes")
                 ))
             }
         }
 
         return AnalysisResult(medicines = medicines, treatments = treatments)
     }
+
+    /**
+     * Returns null if the key is absent OR its value is JSON null OR blank.
+     * JSONObject.optString(key, "") returns the literal string "null" for JSON null
+     * values, so we must check isNull() first.
+     */
+    private fun JSONObject.optNonNullString(key: String): String? =
+        if (isNull(key)) null else optString(key, "").takeIf { it.isNotBlank() }
 }

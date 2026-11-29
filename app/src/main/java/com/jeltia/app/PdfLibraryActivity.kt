@@ -6,9 +6,12 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -20,8 +23,11 @@ import java.io.FileOutputStream
 class PdfLibraryActivity : AppCompatActivity() {
 
     companion object {
-        const val EXTRA_NEW_FILE = "extra_new_file"
+        const val EXTRA_NEW_FILE   = "extra_new_file"
+        const val EXTRA_USER_KEY   = "extra_user_key"
     }
+
+    private val viewModel: PdfLibraryViewModel by viewModels()
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var tvEmpty: TextView
@@ -29,6 +35,11 @@ class PdfLibraryActivity : AppCompatActivity() {
 
     private lateinit var adapter: PdfAdapter
     private val pdfList = mutableListOf<File>()
+
+    /** Composite key "orgName/userNumber" scoping storage to this user. */
+    private var userKey: String = ""
+
+    private var analyzingSnackbar: Snackbar? = null
 
     private val pickPdf = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -68,6 +79,8 @@ class PdfLibraryActivity : AppCompatActivity() {
         tvEmpty      = findViewById(R.id.tvEmpty)
         fabAddPdf    = findViewById(R.id.fabAddPdf)
 
+        userKey = intent.getStringExtra(EXTRA_USER_KEY) ?: ""
+
         loadSavedPdfs()
 
         val newFileName = intent.getStringExtra(EXTRA_NEW_FILE)
@@ -78,7 +91,7 @@ class PdfLibraryActivity : AppCompatActivity() {
             onDelete    = { file -> deletePdf(file) },
             onAnalyze   = { file -> analyzePdf(file) },
             onShowQr    = { file -> showQrForFile(file) },
-            isAnalyzed  = { file -> AnalysisCache.has(this, file.name) },
+            isAnalyzed  = { file -> AnalysisCache.has(this, userKey, file.name) },
             newFileName = newFileName
         )
         recyclerView.layoutManager = LinearLayoutManager(this)
@@ -89,6 +102,53 @@ class PdfLibraryActivity : AppCompatActivity() {
         fabAddPdf.setOnClickListener {
             pickPdf.launch(arrayOf("application/pdf", "application/octet-stream", "*/*"))
         }
+
+        // Observe analysis state safely — only while the Activity is STARTED.
+        // This prevents BottomSheet.show() from being called after onSaveInstanceState,
+        // and also survives screen rotation (ViewModel is retained).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.analysisState.collect { state ->
+                    when (state) {
+                        is PdfLibraryViewModel.AnalysisState.Idle -> Unit
+
+                        is PdfLibraryViewModel.AnalysisState.Analyzing -> {
+                            adapter.setAnalyzing(state.position, true)
+                            if (analyzingSnackbar == null) {
+                                analyzingSnackbar = Snackbar.make(
+                                    fabAddPdf,
+                                    getString(R.string.analysis_analyzing),
+                                    Snackbar.LENGTH_INDEFINITE
+                                ).also { it.show() }
+                            }
+                        }
+
+                        is PdfLibraryViewModel.AnalysisState.Success -> {
+                            AnalysisCache.save(this@PdfLibraryActivity, userKey, state.file.name, state.result)
+                            analyzingSnackbar?.dismiss()
+                            analyzingSnackbar = null
+                            adapter.setAnalyzing(state.position, false)
+                            adapter.notifyItemChanged(state.position)
+                            AnalysisResultBottomSheet.newInstance(state.result)
+                                .show(supportFragmentManager, "analysis_result")
+                            viewModel.resetState()
+                        }
+
+                        is PdfLibraryViewModel.AnalysisState.Error -> {
+                            analyzingSnackbar?.dismiss()
+                            analyzingSnackbar = null
+                            adapter.setAnalyzing(state.position, false)
+                            Snackbar.make(
+                                fabAddPdf,
+                                state.message,
+                                Snackbar.LENGTH_LONG
+                            ).show()
+                            viewModel.resetState()
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ── Analysis ──────────────────────────────────────────────────────────────
@@ -96,31 +156,11 @@ class PdfLibraryActivity : AppCompatActivity() {
     private fun analyzePdf(file: File) {
         val position = pdfList.indexOf(file)
         if (position < 0) return
-
-        adapter.setAnalyzing(position, true)
-
-        val snackbar = Snackbar.make(fabAddPdf, getString(R.string.analysis_analyzing), Snackbar.LENGTH_INDEFINITE)
-        snackbar.show()
-
-        lifecycleScope.launch {
-            try {
-                val result = AnalysisService.analyze(file)
-                AnalysisCache.save(this@PdfLibraryActivity, file.name, result)
-                snackbar.dismiss()
-                adapter.notifyItemChanged(position) // refresh QR button visibility
-                AnalysisResultBottomSheet.newInstance(result)
-                    .show(supportFragmentManager, "analysis_result")
-            } catch (e: AnalysisException) {
-                snackbar.dismiss()
-                Snackbar.make(fabAddPdf, e.message ?: getString(R.string.analysis_error), Snackbar.LENGTH_LONG).show()
-            } finally {
-                adapter.setAnalyzing(position, false)
-            }
-        }
+        viewModel.analyze(file, position)
     }
 
     private fun showQrForFile(file: File) {
-        val result = AnalysisCache.load(this, file.name) ?: return
+        val result = AnalysisCache.load(this, userKey, file.name) ?: return
         AnalysisResultBottomSheet.newInstance(result)
             .show(supportFragmentManager, "qr_result")
     }
@@ -128,7 +168,8 @@ class PdfLibraryActivity : AppCompatActivity() {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun pdfDir(): File {
-        val dir = File(filesDir, "pdfs")
+        // Scoped to the current user so different users never share PDF files.
+        val dir = File(filesDir, "pdfs/$userKey")
         if (!dir.exists()) dir.mkdirs()
         return dir
     }
@@ -166,7 +207,7 @@ class PdfLibraryActivity : AppCompatActivity() {
     }
 
     private fun deletePdf(file: File) {
-        AnalysisCache.remove(this, file.name)
+        AnalysisCache.remove(this, userKey, file.name)
         file.delete()
         val idx = pdfList.indexOf(file)
         if (idx >= 0) {
