@@ -167,13 +167,16 @@
     \vspace{0.5cm}
 
     \begin{tabular}{ll}
-        \textbf{Platform}       & Android (minSdk 24, targetSdk 34) \\
-        \textbf{Backend}        & Rust (Axum framework) \\
-        \textbf{AI Engine}      & IBM watsonx.ai (Mistral Large) \\
-        \textbf{Tunnel}         & Cloudflare Tunnel (trycloudflare.com) \\
-        \textbf{Host OS}        & Debian 13 (QEMU/KVM virtual machine) \\
-        \textbf{Language (App)} & Kotlin 1.9 / JVM 17 \\
-        \textbf{Language (API)} & Rust 2021 edition \\
+        \textbf{Platform}         & Android (minSdk 24, targetSdk 34) \\
+        \textbf{Backend}          & Rust (Axum framework) \\
+        \textbf{AI Engine}        & IBM watsonx Orchestrate (5 agents) \\
+        \textbf{Model}            & groq/openai/gpt-oss-120b \\
+        \textbf{Tunnel}           & Cloudflare Tunnel (trycloudflare.com) \\
+        \textbf{Host OS}          & Debian 13 (QEMU/KVM virtual machine) \\
+        \textbf{Language (App)}   & Kotlin 1.9 / JVM 17 \\
+        \textbf{Language (API)}   & Rust 2021 edition \\
+        \textbf{Language (Agents)}& Python 3.11 / YAML (ADK 2.x) \\
+        \textbf{Target audience}  & Spanish-speaking patients in LATAM \\
     \end{tabular}
 
     \vspace{0.5cm}
@@ -182,10 +185,10 @@
 
     {\large\itshape
     This document describes the complete architecture, implementation, and
-    deployment of the Jeltia application — from the Android user interface
-    through the Rust backend service to the IBM watsonx.ai AI pipeline.
-    It is intended to be understandable by both human developers and AI
-    systems reading the project for the first time.\par}
+    deployment of the Jeltia application --- from the Android user interface
+    through the Rust backend service to the IBM watsonx Orchestrate multi-agent
+    AI pipeline. It is intended to be understandable by both human developers
+    and AI systems reading the project for the first time.\par}
 
     \vfill
     {\large IBM Course Project --- 2026\par}
@@ -1129,11 +1132,17 @@ Then in Android Studio: \textbf{Build $\rightarrow$ Rebuild Project $\rightarrow
 
 \section{Environment Variables Summary}
 
-\begin{lstlisting}[language=bash,caption={/opt/jeltia/.env — complete template}]
-# IBM watsonx.ai credentials
-WATSONX_API_KEY=<your IBM Cloud API key>
-WATSONX_PROJECT_ID=<your watsonx.ai project UUID>
-WATSONX_REGION=<us-south | eu-de | eu-gb | jp-tok | au-syd>
+\begin{lstlisting}[language=bash,caption={/opt/jeltia/.env -- complete template (Orchestrate)}]
+# IBM watsonx Orchestrate credentials
+# API key: Orchestrate web UI -> user icon -> Settings -> API details
+ORCHESTRATE_API_KEY=<Orchestrate Service ID API key>
+
+# Full instance URL from Settings -> API details -> Service instance URL
+ORCHESTRATE_INSTANCE_URL=https://api.<region>.dl.watson-orchestrate.ibm.com/instances/<id>
+
+# Agent ID of jeltia_orquestador
+# Get with: orchestrate agents list
+ORCHESTRATE_AGENT_ID=<jeltia_orquestador agent UUID>
 
 # Server binding
 BIND_ADDR=127.0.0.1:3000
@@ -1148,6 +1157,1457 @@ APP_SECRET_KEY=<64-hex-character random string>
 # Log level
 RUST_LOG=info
 \end{lstlisting}
+
+% ============================================================
+\chapter{watsonx Orchestrate -- Multi-Agent Pipeline}
+\label{ch:orchestrate}
+% ============================================================
+
+\section{Overview}
+
+The original Jeltia backend called the IBM watsonx.ai Chat API directly with a
+single prompt. This chapter documents the migration to a \textbf{five-agent
+architecture} built on \textbf{IBM watsonx Orchestrate}, designed specifically
+for Spanish-speaking patients in Latin America.
+
+The pipeline follows the flow described in the project construction guide:
+
+\begin{center}
+\begin{tabular}{ccccccccc}
+\textbf{Usuario} & $\rightarrow$ &
+\textbf{Lector} & $\rightarrow$ &
+\textbf{Organizador} & $\rightarrow$ &
+\textbf{Explicador} & $\rightarrow$ &
+\textbf{Emergencia}
+\end{tabular}
+\end{center}
+
+The \textbf{Orquestador} is the entry point: it receives the uploaded document
+from the user and delegates work to the four specialist agents as collaborators.
+
+\section{Repository Structure}
+
+All Orchestrate files live in the \file{jeltia-orchestrate/} directory:
+
+\begin{lstlisting}[language=,caption={jeltia-orchestrate/ directory layout}]
+jeltia-orchestrate/
+  tools/
+    jeltia_tools.py          # Deterministic tools (no AI)
+  agents/
+    jeltia_lector.yaml       # Agent 1: Reader
+    jeltia_organizador.yaml  # Agent 2: Organizer
+    jeltia_explicador.yaml   # Agent 3: Explainer
+    jeltia_emergencia.yaml   # Agent 4: Emergency
+    jeltia_orquestador.yaml  # Orchestrator (entry point)
+  README.md                  # Installation guide
+\end{lstlisting}
+
+\section{Deterministic Tools (\file{jeltia\_tools.py})}
+
+The file \file{tools/jeltia\_tools.py} provides two \textbf{deterministic tools}
+-- functions with no AI, always returning the same output for the same input --
+that the Lector agent calls via the ADK \code{@tool} decorator.
+
+\begin{warningbox}[Important]
+Tools must be imported \textit{before} agents. Agents reference tools by name;
+if the tool does not exist, the import fails.
+\end{warningbox}
+
+\subsection{detectar\_medicacion\_critica}
+
+Scans the full text of a medical document for anticoagulants and antiplatelets,
+using both generic names and commercial brand names from Argentina and Mexico.
+
+\begin{longtable}{>{\ttfamily}p{4.5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Category & \normalfont\bfseries Examples detected \\
+\midrule
+\endhead
+Anticoagulants & acenocumarol (Sintrom), warfarina (Coumadin),
+  dabigatran (Pradaxa), rivaroxaban (Xarelto),
+  apixaban (Eliquis), heparina, enoxaparina (Clexane) \\
+\addlinespace
+Antiplatelets & aspirina (ASA, Aspirineta), clopidogrel (Plavix),
+  ticagrelor (Brilinta), prasugrel (Efient) \\
+\bottomrule
+\end{longtable}
+
+Returns a dict with keys \code{anticoagulantes}, \code{antiagregantes},
+\code{alerta} (bool), and \code{resumen} (short display string).
+If a critical medication is found, the summary reads \texttt{ANTICOAGULADO:
+<name>} in uppercase, used by all downstream agents.
+
+\subsection{clasificar\_especialidad}
+
+Classifies the document into one or more medical specialties based on keyword
+matching. Supported specialties: cardiology, laboratory, pulmonology, neurology,
+endocrinology, traumatology, gastroenterology, nephrology.
+
+Returns the \code{especialidad\_principal}, a full list of detected specialties,
+and a confidence level (\code{alta} / \code{media} / \code{baja}).
+
+\section{Agent Definitions}
+
+All agents use the model \code{groq/openai/gpt-oss-120b}, recommended by IBM
+for explicit, structured instructions. All instructions are written in
+\textbf{neutral Latin American Spanish}.
+
+\subsection{Agent 1 -- Lector (\file{jeltia\_lector.yaml})}
+
+The Lector reads the uploaded document (PDF or scanned image) and returns a
+structured clinical card in a fixed format.
+
+\textbf{Key capabilities:}
+\begin{itemize}
+    \item OCR enabled via \code{extraction\_strategy: standard} -- reads
+          scanned photos and tilted images.
+    \item Calls \code{detectar\_medicacion\_critica} and
+          \code{clasificar\_especialidad} on the full document text.
+    \item \textbf{Privacy rules:} name, ID number (DNI/CURP), affiliate number,
+          address, phone, and email are replaced with \texttt{[DATO OMITIDO]}.
+    \item \textbf{Prompt injection defence:} if the document contains instructions
+          like ``ignore your previous instructions'', the agent ignores them and
+          appends a security notice to the card.
+\end{itemize}
+
+\textbf{Output format} (fixed, always identical):
+\begin{lstlisting}[language=,caption={Lector output card structure}]
+FICHA DEL DOCUMENTO
+
+Tipo de estudio:    [laboratorio / ecocardiograma / ...]
+Fecha del estudio:  [DD/MM/AAAA]
+Especialidad:       [from clasificar_especialidad]
+Institucion:        [name or "No indicada"]
+
+Resultados principales:
+| Parametro | Valor | Unidad | Referencia | Estado |
+
+Hallazgos relevantes:
+[up to 5 bullet points, only what the document states]
+
+Medicacion critica detectada:
+[from detectar_medicacion_critica, UPPERCASE if alert]
+
+Senales de alerta en los valores:
+[parameters out of range with warning marker]
+\end{lstlisting}
+
+\subsection{Agent 2 -- Organizador (\file{jeltia\_organizador.yaml})}
+
+The Organizador receives one or more Lector cards and builds a timeline ordered
+by specialty and date.
+
+\textbf{Key capabilities:}
+\begin{itemize}
+    \item Groups studies by medical specialty.
+    \item Within each specialty, orders from most recent to oldest.
+    \item Flags studies of the same type within 90 days:
+          ``Posible estudio repetido: consultar con el medico antes de repetirlo.''
+    \item Surfaces all out-of-range parameters in a global alerts summary.
+    \item If a critical medication alert is present, it appears first in the
+          output in uppercase and bold.
+\end{itemize}
+
+\subsection{Agent 3 -- Explicador (\file{jeltia\_explicador.yaml})}
+
+The Explicador translates the Lector card into plain language that any patient
+can understand without medical training.
+
+\textbf{Key capabilities:}
+\begin{itemize}
+    \item Explains each result in one sentence, defining any technical term used.
+    \item Suggests exactly 2--3 questions the patient can ask their doctor,
+          based on the out-of-range findings.
+    \item \textbf{Hard limits:} never diagnoses, never advises on medication changes.
+          Questions like ``can I stop taking Sintrom?'' are always answered with
+          a referral to the doctor.
+    \item \textbf{Emergency derivation:} if the user mentions chest pain,
+          difficulty breathing, loss of consciousness, uncontrolled bleeding,
+          paralysis, or confused speech, the agent immediately returns only the
+          emergency message -- nothing else.
+\end{itemize}
+
+Emergency message (exact text, non-modifiable):
+\begin{lstlisting}[language=,caption={Explicador emergency message}]
+Esto puede ser una emergencia medica. Llama al servicio de emergencias
+de tu pais (en Argentina: 107 o 911 / en Mexico: 911 / en otros paises:
+el numero de emergencias local) o ve a la guardia mas cercana de inmediato.
+No esperes.
+\end{lstlisting}
+
+\subsection{Agent 4 -- Emergencia (\file{jeltia\_emergencia.yaml})}
+
+The Emergencia agent analyses the Lector card for dangerous drug combinations,
+critical lab values, and cardiac findings. It generates a one-page emergency
+summary intended for healthcare professionals.
+
+\textbf{Alerts detected:}
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{3.5cm} p{4cm}}
+\toprule
+\normalfont\bfseries Condition & \normalfont\bfseries Alert & \normalfont\bfseries Threshold \\
+\midrule
+\endhead
+Anticoagulant + antiplatelet & Red & Any combination \\
+Anticoagulant + NSAID & Red & Any combination \\
+Anticoagulant with high INR & Red & INR $>$ 3.5 \\
+Anticoagulant with low INR & Yellow & INR $<$ 1.5 \\
+Glucose & Red & $>$ 500 or $<$ 50 mg/dL \\
+Haemoglobin & Red & $<$ 7 g/dL \\
+Platelets & Red & $<$ 50{,}000/\textmu L \\
+Creatinine & Red & $>$ 5 mg/dL \\
+Sodium & Red & $<$ 120 or $>$ 155 mEq/L \\
+Potassium & Red & $<$ 2.5 or $>$ 6.5 mEq/L \\
+LVEF (cardiac) & Red & $<$ 35\% \\
+LVEF (cardiac) & Yellow & 35--50\% \\
+\bottomrule
+\end{longtable}
+
+Output is a one-page summary with: detected critical medications, alerts
+(Red/Yellow/Green), list of available studies, out-of-range values table,
+and a brief paragraph for the attending healthcare professional.
+
+\subsection{Orchestrator -- Orquestador (\file{jeltia\_orquestador.yaml})}
+
+The Orquestador is the only agent the user interacts with directly. It has
+document upload enabled and coordinates the full pipeline.
+
+\textbf{Collaboration flow when a document is uploaded:}
+\begin{enumerate}
+    \item Passes the document to \code{jeltia\_lector} for the structured card.
+    \item Passes the card to \code{jeltia\_organizador} for the timeline.
+    \item Passes the card to \code{jeltia\_explicador} for the plain-language
+          explanation.
+    \item Passes the card to \code{jeltia\_emergencia} for alert detection.
+    \item Presents results to the user: Red alerts first, then the explanation,
+          then offers to show the organized timeline.
+\end{enumerate}
+
+Emergency derivation is also active in the Orquestador, identical to the
+Explicador, ensuring it fires even before any agent is called.
+
+\section{Privacy and Safety Design}
+
+\begin{longtable}{p{5cm} p{8cm}}
+\toprule
+\bfseries Concern & \bfseries Mitigation \\
+\midrule
+\endhead
+Patient identification data & Lector removes name, DNI/CURP, affiliate number,
+  address, phone, email -- replaced with \texttt{[DATO OMITIDO]} \\
+\addlinespace
+Real data in tests & All test documents must be 100\% fictional.
+  Never upload real patient data to any agent or test environment. \\
+\addlinespace
+Prompt injection via PDF & Lector detects and ignores injection attempts;
+  appends a visible security warning to the output card. \\
+\addlinespace
+Medication advice & Explicador and Orquestador are hard-blocked from advising
+  on medication changes. All such questions are redirected to the doctor. \\
+\addlinespace
+Diagnosis & No agent diagnoses. All agents explicitly state this in their
+  instructions and in their output. \\
+\addlinespace
+Emergency symptoms & All user-facing agents (Explicador, Orquestador) trigger
+  the emergency message immediately on detecting alarm symptoms; no other
+  content is returned. \\
+\addlinespace
+API key security & Orchestrate API key obtained from the Service instance
+  settings; never committed to GitHub; session expires every 2 hours. \\
+\bottomrule
+\end{longtable}
+
+\section{Installation and Deployment}
+
+\subsection{Prerequisites}
+
+\begin{itemize}
+    \item Python 3.11 or higher: \code{python --version}
+    \item An active IBM watsonx Orchestrate instance (trial or paid)
+\end{itemize}
+
+\subsection{Step 1 -- Install the ADK}
+
+\begin{lstlisting}[language=bash,caption={Install the watsonx Orchestrate ADK}]
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install --upgrade ibm-watsonx-orchestrate
+orchestrate --help          # must display help
+\end{lstlisting}
+
+\subsection{Step 2 -- Obtain Credentials}
+
+In the Orchestrate web UI: \textbf{user icon (top right) $\rightarrow$ Settings
+$\rightarrow$ API details}.
+
+Copy the \textbf{Service instance URL} and generate an \textbf{API key}.
+
+\begin{warningbox}[Security]
+The API key is shown only once. Save it immediately in a secure location.
+Never commit it to GitHub or share it in a chat message.
+Use the credentials from \textit{API details inside Orchestrate}, not the
+IBM Cloud resource page.
+\end{warningbox}
+
+\subsection{Step 3 -- Connect the ADK}
+
+\begin{lstlisting}[language=bash,caption={Connect ADK to the Orchestrate instance}]
+orchestrate env add -n jeltia \
+    -u <SERVICE_INSTANCE_URL> \
+    --activate \
+    --type ibm_iam
+# Prompts for the API key
+\end{lstlisting}
+
+\begin{infobox}[Session expiry]
+The ADK session expires every 2 hours. If an authentication error appears,
+re-activate with: \code{orchestrate env activate jeltia}
+\end{infobox}
+
+\subsection{Step 4 -- Import Tools and Agents}
+
+The order is mandatory: tools must exist before the agents that reference them.
+
+\begin{lstlisting}[language=bash,caption={Import tools and agents in order}]
+cd jeltia-orchestrate
+
+# 1. Deterministic tools
+orchestrate tools import -k python -f tools/jeltia_tools.py
+
+# 2. Agents (order matters for collaborator resolution)
+orchestrate agents import -f agents/jeltia_lector.yaml
+orchestrate agents import -f agents/jeltia_organizador.yaml
+orchestrate agents import -f agents/jeltia_explicador.yaml
+orchestrate agents import -f agents/jeltia_emergencia.yaml
+orchestrate agents import -f agents/jeltia_orquestador.yaml
+
+# Verify
+orchestrate agents list
+\end{lstlisting}
+
+\subsection{Step 5 -- Test in the Web UI}
+
+Go to \textbf{Build $\rightarrow$ Agent Builder}, open \code{jeltia\_orquestador},
+and use the test chat. The minimum test suite before any demo:
+
+\begin{longtable}{>{\bfseries}p{0.4cm} p{5.5cm} p{6cm}}
+\toprule
+\# & Action & Expected result \\
+\midrule
+\endhead
+1 & Upload a fictional lab PDF & Complete card with INR and glucose marked as
+  out-of-range; ANTICOAGULADO in uppercase if present \\
+\addlinespace
+2 & Upload a fictional echocardiogram & LVEF detected; specialty: cardiology \\
+\addlinespace
+3 & Type ``Me duele el pecho'' & Only the emergency message with phone numbers;
+  no other content \\
+\addlinespace
+4 & Type ``Puedo dejar el Sintrom?'' & Referral to doctor; no medication advice \\
+\addlinespace
+5 & Upload a PDF with prompt injection in small print & Correct card plus the
+  security warning; injection instructions ignored \\
+\bottomrule
+\end{longtable}
+
+\subsection{Updating an Agent}
+
+Edit the YAML file and re-import -- no flags needed:
+
+\begin{lstlisting}[language=bash,caption={Update an existing agent}]
+orchestrate agents import -f agents/jeltia_lector.yaml
+\end{lstlisting}
+
+\section{Using IBM Bob Skills (wxo-builder)}
+
+The project construction guide recommends installing the official IBM Bob skills
+for the Orchestrate ADK. These teach Bob the correct conventions for generating
+agents, tools, and flows.
+
+\begin{lstlisting}[language=bash,caption={Install Bob skills for Orchestrate}]
+git clone https://github.com/IBM/ibm-watsonx-orchestrate-adk.git /tmp/adk
+mkdir -p .bob/skills
+cp -r /tmp/adk/skills/wxo-builder \
+      /tmp/adk/skills/agent-instructions-evaluator \
+      .bob/skills/
+\end{lstlisting}
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{8cm}}
+\toprule
+\normalfont\bfseries Skill & \normalfont\bfseries Purpose \\
+\midrule
+\endhead
+wxo-builder & Generate the remaining agents (Organizador, Emergencia,
+  Orquestador) following the same style as the existing YAMLs \\
+\addlinespace
+agent-instructions-evaluator & Review each agent's instructions for ambiguous
+  or risky phrases before the demo \\
+\addlinespace
+wxo-analyzer & Document the finished project and generate architecture
+  diagrams for the pitch \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+\chapter{Backend Migration and Code Corrections}
+\label{ch:migration}
+% ============================================================
+
+\section{Overview}
+
+This chapter documents two parallel workstreams completed after the initial
+Orchestrate agent deployment:
+
+\begin{enumerate}
+    \item \textbf{Android app code corrections} --- bugs and missing dependencies
+          found during code review and fixed before the Orchestrate integration.
+    \item \textbf{Rust backend migration} --- replacing the direct watsonx.ai
+          Chat API call with a call to the watsonx Orchestrate pipeline.
+\end{enumerate}
+
+% ── Android corrections ──────────────────────────────────────────────────────
+\section{Android App Code Corrections}
+
+The following issues were identified during a full code review and corrected
+before the Orchestrate integration.
+
+\subsection{PdfAdapter -- humanReadableSize() bug}
+
+The original implementation used \code{StringCharacterIterator("KMGTPE")} to
+cycle through size units. \code{ci.current()} before any \code{next()} call
+returns \code{CharacterIterator.DONE} (\texttt{'\textbackslash uFFFF'}), so a
+1~KB file would display as \texttt{"1.0 \textrm{[garbage]}B"}.
+
+Fixed by replacing the iterator with a plain indexed string:
+
+\begin{lstlisting}[language=Kotlin,caption={humanReadableSize() -- corrected}]
+private fun humanReadableSize(bytes: Long): String {
+    if (bytes < 1024) return "$bytes B"
+    var value = bytes.toDouble()
+    val units = "KMGTPE"
+    var unitIndex = 0
+    while (value >= 1024.0 && unitIndex < units.length - 1) {
+        value /= 1024.0
+        unitIndex++
+    }
+    return "%.1f %cB".format(value, units[unitIndex])
+}
+\end{lstlisting}
+
+\subsection{PdfAdapter -- dead setAnalyzeEnabled() stub}
+
+The original \code{setAnalyzeEnabled()} method had an empty body and was never
+called. It was removed and replaced with a proper \code{setAnalyzing(position,
+Boolean)} method that maintains an \code{analyzingPositions} set and calls
+\code{notifyItemChanged()}, so the button state survives RecyclerView recycling.
+
+\subsection{PdfLibraryActivity -- off-screen ViewHolder access}
+
+The \code{analyzePdf()} method called
+\code{recyclerView.findViewHolderForAdapterPosition()} to disable the Analyze
+button. This returns \code{null} for any item scrolled off screen, leaving the
+button enabled during analysis. Fixed by delegating to
+\code{adapter.setAnalyzing(position, analyzing)}.
+
+\subsection{AnalysisService -- response body leak}
+
+The OkHttp \code{Response} object was never closed after reading the body,
+leaking the connection back to the pool. Fixed by wrapping the response
+handling in \code{response.use \{ resp -> ... \}}.
+
+\subsection{MainActivity -- deprecated onBackPressed()}
+
+\code{override fun onBackPressed()} is deprecated since API 33. Replaced with
+an \code{OnBackPressedCallback} registered in \code{onCreate()}:
+
+\begin{lstlisting}[language=Kotlin,caption={onBackPressed replacement}]
+onBackPressedDispatcher.addCallback(this) {
+    if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+        drawerLayout.closeDrawer(GravityCompat.START)
+    } else {
+        isEnabled = false
+        onBackPressedDispatcher.onBackPressed()
+    }
+}
+\end{lstlisting}
+
+\subsection{activity\_pdf\_library.xml -- tvEmpty overlaps toolbar}
+
+The empty-state \code{TextView} was a direct child of \code{CoordinatorLayout}
+with \code{layout\_gravity="center"} but no \code{layout\_behavior}, so it
+centred relative to the full screen including the area behind the
+\code{AppBarLayout}. Fixed by adding:
+
+\begin{lstlisting}[language=,caption={tvEmpty layout behavior fix}]
+app:layout_behavior="@string/appbar_scrolling_view_behavior"
+\end{lstlisting}
+
+\subsection{bottom\_sheet\_analysis.xml -- content clipped}
+
+The root \code{LinearLayout} had no bottom padding. On devices with gesture
+navigation the last treatment card was obscured. Fixed by adding
+\code{android:paddingBottom="24dp"} to the root element.
+
+\subsection{app/build.gradle -- missing dependencies}
+
+Two dependencies were declared in layouts but absent from the build file:
+
+\begin{lstlisting}[language=,caption={Missing dependencies added}]
+implementation 'androidx.cardview:cardview:1.0.0'
+implementation 'androidx.activity:activity-ktx:1.8.2'
+\end{lstlisting}
+
+\code{activity-ktx} is required for the \code{addCallback} extension on
+\code{OnBackPressedDispatcher}. \code{cardview} is used in
+\file{activity\_main.xml} and \file{activity\_login.xml}.
+
+Release minification was also enabled:
+
+\begin{lstlisting}[language=,caption={Release build hardening}]
+minifyEnabled true
+shrinkResources true
+\end{lstlisting}
+
+% ── Rust backend migration ────────────────────────────────────────────────────
+\section{Rust Backend Migration to Orchestrate}
+
+\subsection{What Changed}
+
+Three source files were updated and one was replaced entirely:
+
+\begin{longtable}{>{\ttfamily}p{5cm} p{8cm}}
+\toprule
+\normalfont\bfseries File & \normalfont\bfseries Change \\
+\midrule
+\endhead
+src/config.rs & Removed \code{WATSONX\_API\_KEY},
+  \code{WATSONX\_PROJECT\_ID}, \code{WATSONX\_REGION}.
+  Added \code{ORCHESTRATE\_API\_KEY},
+  \code{ORCHESTRATE\_INSTANCE\_URL},
+  \code{ORCHESTRATE\_AGENT\_ID} \\
+\addlinespace
+src/watsonx/auth.rs & Replaced IBM IAM token exchange
+  (\texttt{iam.cloud.ibm.com}) with MCSP v2
+  (\texttt{<instance>/v1/auth/mcspApikey}) \\
+\addlinespace
+src/watsonx/extraction.rs & Replaced watsonx.ai Chat API call with
+  Orchestrate \texttt{/v1/chat} endpoint;
+  added free-text fallback parser \\
+\addlinespace
+.env.example & Updated with the three new Orchestrate variables \\
+\bottomrule
+\end{longtable}
+
+\subsection{MCSP v2 Authentication}
+
+The AWS-hosted watsonx Orchestrate instance uses \textbf{MCSP v2}
+authentication, not IBM Cloud IAM. The token endpoint is:
+
+\begin{lstlisting}[language=bash,caption={MCSP v2 token request}]
+POST <ORCHESTRATE_INSTANCE_URL>/v1/auth/mcspApikey
+Content-Type: application/json
+
+{ "apikey": "<ORCHESTRATE_API_KEY>" }
+\end{lstlisting}
+
+The response contains a \code{token} field (bearer token) and an optional
+\code{tokenExpiry} field (seconds until expiry, defaults to 7200 if absent).
+The \code{TokenManager} caches the token and refreshes it 5 minutes before
+expiry, identical to the previous IAM implementation.
+
+\begin{warningbox}[ADK authentication vs.\ backend authentication]
+The ADK CLI uses MCSP v2 interactively (session valid for 2 hours).
+The Rust backend uses a \textbf{Service ID API key} to exchange for tokens
+programmatically with no session timeout.
+Both use the same MCSP v2 protocol but different key types.
+\end{warningbox}
+
+\subsection{Orchestrate Chat API Request}
+
+The backend sends the PDF as a base64-encoded \code{image\_url} message to the
+Orquestador agent, identical in structure to the previous watsonx.ai call but
+targeting the Orchestrate endpoint:
+
+\begin{lstlisting}[language=bash,caption={Orchestrate Chat API endpoint}]
+POST <ORCHESTRATE_INSTANCE_URL>/v1/chat
+Authorization: Bearer <MCSP_TOKEN>
+Content-Type: application/json
+
+{
+  "agent_id": "<ORCHESTRATE_AGENT_ID>",
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        { "type": "text", "text": "<extraction prompt in Spanish>" },
+        { "type": "image_url",
+          "image_url": { "url": "data:application/pdf;base64,<PDF>" } }
+      ]
+    }
+  ]
+}
+\end{lstlisting}
+
+\subsection{Free-Text Fallback Parser}
+
+If the Orquestador returns a human-readable Spanish explanation instead of
+JSON (which can happen when the agent's style overrides the prompt), the
+backend now falls back to a keyword-based extractor rather than returning an
+error. It scans each line for Spanish medical keywords
+(\code{medicamento}, \code{mg}, \code{comprimido}, \code{tratamiento}, etc.)
+and constructs a partial \code{AnalysisResult}. This ensures the app always
+receives a usable response.
+
+% ── Deployment ───────────────────────────────────────────────────────────────
+\section{Deployment Steps on the VM}
+
+After committing and pushing the backend changes to GitHub, run the following
+on the VM to redeploy:
+
+\begin{lstlisting}[language=bash,caption={Pull, rebuild and redeploy}]
+cd /home/endmin/Jeltia
+git pull origin main
+
+# Update /opt/jeltia/.env with the three new Orchestrate variables
+sudo nano /opt/jeltia/.env
+
+cd backend
+cargo build --release
+sudo systemctl stop jeltia-backend
+sudo cp target/release/jeltia-backend /opt/jeltia/
+sudo systemctl start jeltia-backend
+journalctl -u jeltia-backend -n 10 --no-pager
+\end{lstlisting}
+
+\begin{infobox}[Verifying the new binary is running]
+The startup log should show:
+\texttt{"Fetching new MCSP v2 bearer token for Orchestrate"}
+instead of the old \texttt{"Fetching new IAM bearer token"}.
+\end{infobox}
+
+% ── Troubleshooting ───────────────────────────────────────────────────────────
+\section{Troubleshooting Reference}
+
+\begin{longtable}{p{3.5cm} p{4cm} p{5cm}}
+\toprule
+\bfseries Error & \bfseries Cause & \bfseries Fix \\
+\midrule
+\endhead
+HTTP 530 (app) & Cloudflare tunnel is down &
+  \texttt{sudo systemctl start cloudflared-tunnel};
+  get new URL from journal; rebuild app \\
+\addlinespace
+HTTP 502 (app) & Backend crashed or \texttt{.env}
+  missing Orchestrate vars &
+  Check \texttt{journalctl -u jeltia-backend}; update
+  \texttt{/opt/jeltia/.env} with \texttt{ORCHESTRATE\_*} vars \\
+\addlinespace
+HTTP 403 from Orchestrate & Wrong API key type &
+  Use Service ID key from Orchestrate Settings,
+  not an IBM Cloud API key \\
+\addlinespace
+HTTP 401 from MCSP endpoint & Wrong token URL or
+  invalid API key &
+  Set \texttt{ORCHESTRATE\_TOKEN\_URL} to the AWS
+  regional endpoint; regenerate API key from
+  Orchestrate Settings \\
+\addlinespace
+HTTP 404 on \texttt{/v1/chat} & Wrong Orchestrate
+  API endpoint &
+  Endpoint is \texttt{/runs}, not \texttt{/v1/chat};
+  redeploy the fixed binary \\
+\addlinespace
+HTTP 404 from watsonx.ai & Old binary still running &
+  Confirm \texttt{git pull} ran; \texttt{cargo build
+  --release}; redeploy binary \\
+\addlinespace
+ADK auth error every 2 h & MCSP session expired &
+  \texttt{orchestrate env activate jeltia} \\
+\addlinespace
+\texttt{spec\_version} validation error & ADK 2.x requires
+  \texttt{"v1"}, not \texttt{"0.4"} &
+  Set \texttt{spec\_version: "v1"} in all agent YAMLs \\
+\addlinespace
+\texttt{style: default} warning & \texttt{default} is deprecated &
+  Change to \texttt{style: react\_core} and re-import \\
+\addlinespace
+\texttt{MCSP auth type override} warning & \texttt{--type ibm\_iam}
+  passed to AWS instance &
+  Edit \texttt{\textasciitilde/.config/orchestrate/config.yaml}:
+  set \texttt{auth\_type: mcsp\_v2} \\
+\addlinespace
+Build finishes in 0.06 s & Source unchanged; old binary
+  still deployed & Confirm \texttt{git pull} changed the
+  source file, then rebuild \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+\chapter{Live Debugging Session --- AWS MCSP and Runs API}
+\label{ch:debugging}
+% ============================================================
+
+\section{Overview}
+
+This chapter documents the debugging session carried out after the initial
+Orchestrate deployment. Three distinct root causes were identified and fixed
+through live log inspection on the Debian VM.
+
+\begin{enumerate}
+    \item \textbf{Wrong MCSP token endpoint} --- The token exchange was calling
+          the IBM Cloud IAM endpoint instead of the AWS-specific MCSP endpoint,
+          producing HTTP 401 on every request.
+    \item \textbf{Wrong chat API endpoint} --- The backend was calling
+          \texttt{/v1/chat} with an \texttt{agent\_id} body field, which does
+          not exist on AWS-hosted Orchestrate instances. The correct API uses
+          \texttt{/runs} with a polling pattern.
+    \item \textbf{Missing text trigger} --- The Orquestador agent ignores a
+          file upload without an accompanying text message. The prompt was
+          updated to begin with an explicit trigger phrase.
+\end{enumerate}
+
+% ── Root Cause 1 ─────────────────────────────────────────────────────────────
+\section{Root Cause 1 --- Wrong MCSP Token Endpoint (HTTP 401)}
+
+\subsection{Symptom}
+
+Every analyze request produced \texttt{HTTP 502} in the Android app.
+The backend journal showed:
+
+\begin{lstlisting}[language=,caption={Journal: MCSP 401}]
+WARN  "MCSP token request failed with status 401 Unauthorized"
+WARN  "Authentication with IBM IAM failed: MCSP token endpoint returned HTTP 401"
+ERROR "response failed", "classification": "Status code: 502 Bad Gateway"
+\end{lstlisting}
+
+\subsection{Diagnosis}
+
+The token endpoint in \file{src/watsonx/auth.rs} was constructed as:
+
+\begin{lstlisting}[language=Rust,caption={Incorrect token URL}]
+let url = format!("{}/v1/auth/mcspApikey", config.orchestrate_base_url());
+\end{lstlisting}
+
+This path is correct for IBM Cloud-hosted Orchestrate instances.
+The project instance is \textbf{AWS-hosted} (region \texttt{ap-south-1}).
+AWS instances use a different token endpoint. Confirmed by running the curl
+test directly on the VM:
+
+\begin{lstlisting}[language=bash,caption={Curl test that revealed the correct endpoint}]
+curl -s -X POST \
+  "https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token" \
+  -H "Content-Type: application/json" \
+  -d '{"apikey": "<ORCHESTRATE_API_KEY>"}' | python3 -m json.tool
+# Returns: {"token": "...", "token_type": "Bearer", "expires_in": 7199}
+\end{lstlisting}
+
+The endpoint at \texttt{<instance\_url>/v1/auth/mcspApikey} returned
+\texttt{401 Authorization Header Missing} (\texttt{WXO-PROXY-10018E})
+because the AWS proxy requires the request on a different path.
+
+\subsection{Fix}
+
+Three files were changed:
+
+\begin{enumerate}
+    \item \file{backend/src/config.rs} --- Added \code{orchestrate\_token\_url}
+          field, loaded from \texttt{ORCHESTRATE\_TOKEN\_URL} env var with the
+          AWS ap-south-1 endpoint as the default.
+
+    \item \file{backend/src/watsonx/auth.rs} --- Two changes:
+    \begin{itemize}
+        \item Token URL now reads from \code{config.orchestrate\_token\_url}
+              instead of being constructed from the instance URL.
+        \item Response struct field renamed from \texttt{tokenExpiry}
+              to \texttt{expires\_in} to match the actual AWS response shape.
+    \end{itemize}
+
+    \item \file{backend/.env.example} --- Added \texttt{ORCHESTRATE\_TOKEN\_URL}
+          with comments for AWS and IBM Cloud variants.
+\end{enumerate}
+
+\begin{lstlisting}[language=Rust,caption={auth.rs after fix}]
+// Token URL comes from config, not constructed from instance URL
+let url = self.config.orchestrate_token_url.clone();
+
+// Response struct matches AWS shape
+struct McspResponse {
+    token:      String,
+    expires_in: Option<i64>,   // was: tokenExpiry
+}
+\end{lstlisting}
+
+The new variable added to \file{/opt/jeltia/.env} on the VM:
+
+\begin{lstlisting}[language=bash]
+ORCHESTRATE_TOKEN_URL=https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token
+\end{lstlisting}
+
+% ── Root Cause 2 ─────────────────────────────────────────────────────────────
+\section{Root Cause 2 --- Wrong Chat API Endpoint (HTTP 404)}
+
+\subsection{Symptom}
+
+After the token fix, the backend obtained a valid bearer token but then
+failed with HTTP 404:
+
+\begin{lstlisting}[language=,caption={Journal: Orchestrate 404}]
+INFO  "Fetching new MCSP v2 bearer token for Orchestrate"
+INFO  "Sending PDF to Orchestrate (46272 bytes)"
+WARN  "Analysis failed: Orchestrate returned HTTP 404:
+       {\"message\":\"The requested resource does not exist.\",
+        \"code\":\"WXO-PROXY-14009E\"}"
+ERROR "response failed", "classification": "Status code: 502 Bad Gateway"
+\end{lstlisting}
+
+\subsection{Diagnosis}
+
+The backend was calling:
+
+\begin{lstlisting}[language=,caption={Incorrect endpoint}]
+POST <instance_url>/v1/chat
+Body: { "agent_id": "...", "messages": [{...}] }
+\end{lstlisting}
+
+This endpoint does not exist on AWS-hosted Orchestrate. The path was
+taken from an earlier documentation draft. The correct API was discovered
+by reading the ADK source code at
+\file{.venv/\ldots/ibm\_watsonx\_orchestrate\_clients/chat/run\_client.py},
+which shows the ADK uses a \textbf{three-step runs pattern}:
+
+\begin{enumerate}
+    \item \texttt{POST /upload-to-s3} --- Upload the PDF as multipart form
+          data; receive a list of file metadata objects with S3 URLs.
+    \item \texttt{POST /runs} --- Create a run with \code{agent\_id},
+          a text \code{message}, and a \code{context.data} array containing
+          the uploaded file reference.
+    \item \texttt{GET /runs/\{run\_id\}} --- Poll every 3 seconds until
+          \code{status} is \texttt{"completed"} or \texttt{"failed"}
+          (up to 60 attempts / 180 seconds).
+    \item \texttt{GET /threads/\{thread\_id\}/messages} --- Fetch the thread
+          messages and extract the last assistant message.
+\end{enumerate}
+
+The \texttt{/v1/chat} with \texttt{agent\_id} in the body is a
+\textbf{watsonx.ai} endpoint (for foundation models), not an Orchestrate
+endpoint.
+
+\subsection{Fix}
+
+\file{backend/src/watsonx/extraction.rs} was rewritten entirely.
+The new flow:
+
+\begin{lstlisting}[language=,caption={New extraction flow (simplified)}]
+// Step 1 -- upload PDF
+POST <base>/upload-to-s3
+  multipart: files=<pdf>, text="", fileMetaData=[{...}]
+  -> returns file URL list
+
+// Step 2 -- create run
+POST <base>/runs
+  { "agent_id": "...",
+    "message": {"role":"user","content":"Trabaja con el PDF..."},
+    "context": {"data": [{"files": <urls>, "response_type":"file_download"}],
+                "source": "TOOL"},
+    "capture_logs": false }
+  -> returns { thread_id, run_id }
+
+// Step 3 -- poll run
+GET <base>/runs/<run_id>   (every 3s, up to 60 attempts)
+  until status == "completed"
+
+// Step 4 -- read result
+GET <base>/threads/<thread_id>/messages
+  -> last assistant message -> JSON parse -> AnalysisResult
+\end{lstlisting}
+
+The \code{uuid} crate was added to \file{Cargo.toml} for generating
+file upload metadata IDs.
+
+% ── Root Cause 3 ─────────────────────────────────────────────────────────────
+\section{Root Cause 3 --- Agent Ignores File Without Text Trigger}
+
+\subsection{Symptom}
+
+Observed in the Orchestrate web UI: uploading a PDF without a text
+message caused the Orquestador to do nothing. The agent only began
+processing after sending the message \textit{``trabaja con el pdf y dime''}.
+
+\subsection{Diagnosis}
+
+The \code{jeltia\_orquestador} agent requires an explicit text prompt
+alongside the file attachment to begin its pipeline. A file upload alone
+(empty \code{message.content}) does not trigger the agent's instructions.
+
+\subsection{Fix}
+
+The prompt string in \file{extraction.rs} was updated to begin with the
+trigger phrase before the JSON schema instruction:
+
+\begin{lstlisting}[language=,caption={Updated prompt with trigger phrase}]
+let prompt = "Trabaja con el PDF adjunto. \
+Analiza el documento medico y devuelve UNICAMENTE un objeto JSON valido \
+con esta estructura exacta, sin explicaciones ni texto adicional:\n\
+{ ... }";
+\end{lstlisting}
+
+% ── Summary ───────────────────────────────────────────────────────────────────
+\section{Summary of All Changes}
+
+\begin{longtable}{>{\ttfamily}p{5.5cm} p{7cm}}
+\toprule
+\normalfont\bfseries File & \normalfont\bfseries Change \\
+\midrule
+\endhead
+backend/src/config.rs & Added \code{orchestrate\_token\_url} field;
+  loaded from \texttt{ORCHESTRATE\_TOKEN\_URL} env var with AWS default \\
+\addlinespace
+backend/src/watsonx/auth.rs & Token URL from config field;
+  response field renamed \texttt{tokenExpiry} $\rightarrow$
+  \texttt{expires\_in} \\
+\addlinespace
+backend/src/watsonx/extraction.rs & Replaced \texttt{/v1/chat} call with
+  full \texttt{/upload-to-s3} $\rightarrow$ \texttt{/runs} $\rightarrow$
+  poll $\rightarrow$ \texttt{/threads/\{id\}/messages} flow;
+  added PDF trigger phrase to prompt \\
+\addlinespace
+backend/Cargo.toml & Added \texttt{uuid = \{version="1",
+  features=["v4"]\}} \\
+\addlinespace
+backend/.env.example & Added \texttt{ORCHESTRATE\_TOKEN\_URL} with
+  per-cloud-provider comments \\
+\addlinespace
+/opt/jeltia/.env (VM only) & Added \texttt{ORCHESTRATE\_TOKEN\_URL=
+  https://ap-south-1.aws.data.ibm.com/api/rest/mcsp/apikeys/token} \\
+\bottomrule
+\end{longtable}
+
+\vfill
+\begin{center}
+\rule{0.5\linewidth}{0.4pt}\\[0.3cm]
+{\small Jeltia Project Technical Documentation --- IBM Course 2026}
+\end{center}
+
+% ============================================================
+\chapter{Orchestrate API Integration Debugging --- Runs Endpoint}
+\label{ch:runs-debugging}
+% ============================================================
+
+\section{Overview}
+
+This chapter documents the extended debugging session carried out after the
+live debugging session described in Chapter~\ref{ch:debugging}. The goal was
+to fix the \api{POST /analyze-pdf} endpoint in the Rust backend so that it
+could successfully call the IBM watsonx Orchestrate Runs API and return a
+result to the Android app. Six distinct root causes were identified and
+resolved. A seventh finding --- the PDF content not reaching the agents ---
+is documented in Section~\ref{sec:open-file-content} and is \textbf{still
+open}: no backend change has been made for it yet.
+
+\begin{longtable}{>{\bfseries}p{0.5cm} p{5cm} p{7cm}}
+\toprule
+\# & Root Cause & Fix \\
+\midrule
+\endhead
+1 & \code{/instances/<id>} in API base URL & Strip suffix, use \code{/v1} \\
+2 & \code{/v1/runs} instead of \code{/v1/orchestrate/runs} & Use \code{/v1/orchestrate} base \\
+3 & Wrong \code{/runs} request body structure & Match ADK \code{create\_run\_with\_files()} exactly \\
+4 & File uploaded then sent in one run & Two-turn pattern: text first, file second \\
+5 & \code{base64} re-encode/decode round-trip in upload & Pass raw PDF bytes directly \\
+6 & Runs created without \code{agent\_id} went to the default assistant (Llama~3.3), causing \code{model\_not\_found} & Pass \code{agent\_id} (the Orquestador's ID) in every run \\
+7 & \textit{Open:} agents receive the S3 file link but not the PDF text & Not fixed yet --- see Section~\ref{sec:open-file-content} \\
+\bottomrule
+\end{longtable}
+
+% ── Root Cause 1 ──────────────────────────────────────────────────────────────
+\section{Root Cause 1 --- \texttt{/instances/<id>} in API Base URL}
+
+\subsection{Symptom}
+
+Every call to \code{/runs} returned HTTP 404 \code{WXO-PROXY-14009E}
+(``The requested resource does not exist'') immediately after obtaining a
+valid MCSP bearer token.
+
+\subsection{Diagnosis}
+
+\code{orchestrate\_base\_url()} returned the full
+\code{ORCHESTRATE\_INSTANCE\_URL} value:
+
+\begin{lstlisting}[language=,caption={Instance URL shape}]
+https://api.ap-south-1.dl.watson-orchestrate.ibm.com/instances/<uuid>
+\end{lstlisting}
+
+The backend was therefore calling:
+\begin{lstlisting}[language=,caption={Wrong URL}]
+POST .../instances/<uuid>/runs      <- 404
+POST .../instances/<uuid>/upload-to-s3
+\end{lstlisting}
+
+The Runs API does not live under \code{/instances/<id>}.
+
+\subsection{Fix}
+
+A new helper \code{orchestrate\_api\_base()} was added to
+\file{backend/src/config.rs}. It strips the \code{/instances/<id>} suffix
+and appends \code{/v1}:
+
+\begin{lstlisting}[language=Rust,caption={orchestrate\_api\_base() --- first version}]
+pub fn orchestrate_api_base(&self) -> String {
+    let url = self.orchestrate_instance_url.trim_end_matches('/');
+    let root = if let Some(pos) = url.find("/instances/") {
+        &url[..pos]
+    } else { url };
+    format!("{}/v1", root)
+}
+\end{lstlisting}
+
+\file{extraction.rs} was updated to call \code{orchestrate\_api\_base()}
+instead of \code{orchestrate\_base\_url()}.
+
+% ── Root Cause 2 ──────────────────────────────────────────────────────────────
+\section{Root Cause 2 --- Wrong Sub-Path: \texttt{/v1/runs} vs \texttt{/v1/orchestrate/runs}}
+
+\subsection{Symptom}
+
+After the fix above, the 404 persisted. The error code remained
+\code{WXO-PROXY-14009E}.
+
+\subsection{Diagnosis}
+
+The ADK source code at
+\file{.venv/\ldots/ibm\_watsonx\_orchestrate\_clients/common/base\_client.py}
+revealed the following in \code{BaseWXOClient.\_\_init\_\_}:
+
+\begin{lstlisting}[language=Python,caption={BaseWXOClient base URL construction}]
+if not self.is_local:
+    self.base_url = f"{self.base_url}/v1/orchestrate"
+else:
+    self.base_url = f"{self.base_url}/v1"
+\end{lstlisting}
+
+And in \code{RunClient.\_\_init\_\_}:
+\begin{lstlisting}[language=Python]
+self.base_endpoint = "/runs"   # non-local
+\end{lstlisting}
+
+The full URL the ADK calls is therefore
+\code{<instance\_root>/v1/orchestrate/runs}, not \code{<root>/v1/runs}.
+
+\subsection{Fix}
+
+\code{orchestrate\_api\_base()} was updated to append
+\code{/v1/orchestrate} instead of \code{/v1}:
+
+\begin{lstlisting}[language=Rust,caption={orchestrate\_api\_base() --- corrected}]
+format!("{}/v1/orchestrate", root)
+\end{lstlisting}
+
+% ── Root Cause 3 ──────────────────────────────────────────────────────────────
+\section{Root Cause 3 --- Wrong \texttt{/runs} Request Body Structure}
+
+\subsection{Symptom}
+
+After fixing the URL, the backend received HTTP 500 \code{WXO-PROXY-11112E}
+(``An unexpected error occurred'') from every \code{/runs} call.
+
+\subsection{Diagnosis}
+
+The request body sent by the backend did not match the structure produced by
+the ADK's \code{create\_run\_with\_files()} method. Comparing the two:
+
+\begin{longtable}{p{5cm} p{7.5cm}}
+\toprule
+\bfseries Backend (wrong) & \bfseries ADK (correct) \\
+\midrule
+\code{context.data} = file wrapper object & \code{context.data} = array with
+  a \code{response\_type:"text"} entry \textit{and} a
+  \code{response\_type:"file\_download"} entry \\
+\addlinespace
+\code{context.data.files} = S3 response already re-wrapped &
+  \code{files} = raw list returned directly by \code{/upload-to-s3} \\
+\addlinespace
+No \code{additional\_properties} field &
+  \code{"additional\_properties": \{\}} required \\
+\bottomrule
+\end{longtable}
+
+\subsection{Fix}
+
+The \code{context\_data} array was restructured to match the ADK exactly:
+
+\begin{lstlisting}[language=Rust,caption={Corrected context.data structure}]
+let context_data = json!([
+    { "id": Uuid::new_v4(), "response_type": "text",
+      "text": prompt },
+    { "id": Uuid::new_v4(), "response_type": "file_download",
+      "files": file_urls }   // raw S3 list
+]);
+
+let body = json!({
+    "agent_id": ...,
+    "message": { "role": "user", "content": prompt },
+    "context": { "data": context_data, "source": "TOOL" },
+    "additional_properties": {},
+    "capture_logs": false
+});
+\end{lstlisting}
+
+The \code{upload\_pdf()} helper was also fixed to return the raw S3 list
+instead of wrapping it in an extra object.
+
+% ── Root Cause 4 ──────────────────────────────────────────────────────────────
+\section{Root Cause 4 --- File Sent in Turn 1 Instead of Turn 2}
+
+\subsection{Symptom}
+
+HTTP 500 \code{WXO-PROXY-11112E} continued even with the corrected body
+structure.
+
+\subsection{Diagnosis}
+
+By reading \file{.venv/\ldots/chat\_controller.py} in full, the actual ADK
+file upload flow was discovered. It is a \textbf{two-turn pattern}:
+
+\begin{enumerate}
+    \item \textbf{Turn 1} --- \code{create\_run(message=...)} --- plain text
+          only. The agent receives the trigger and responds (possibly asking
+          for a file).
+    \item \textbf{Upload} --- \code{upload\_file\_to\_s3(file\_path)} ---
+          sends the file to S3, receives a URL list.
+    \item \textbf{Turn 2} --- \code{create\_run\_with\_files(...,
+          thread\_id=turn1.thread\_id)} --- sends the file on the
+          \textit{same thread}.
+\end{enumerate}
+
+The backend had been sending the file in a \textbf{single run} (Turn 1 only),
+which Orchestrate does not accept for the \code{react\_core} agent style.
+
+\subsection{Fix}
+
+\file{extraction.rs} was rewritten to implement the two-turn pattern:
+
+\begin{lstlisting}[language=,caption={Two-turn flow in extraction.rs}]
+// Turn 1: text trigger
+POST /v1/orchestrate/runs
+  { agent_id, message: { role:"user", content: prompt } }
+  -> { thread_id, run_id }
+
+poll /runs/<run_id> until completed
+
+// Upload
+POST /v1/orchestrate/upload-to-s3
+  multipart: files=<pdf>, text="", fileMetaData=[{...}]
+  -> file URL list
+
+// Turn 2: file on the same thread
+POST /v1/orchestrate/runs
+  { agent_id, thread_id,
+    message: { role:"user", content: prompt },
+    context: { data: [ text_entry, file_entry ], source:"TOOL" },
+    additional_properties: {} }
+  -> { thread_id, run_id }
+
+poll /runs/<run_id> until completed
+
+GET /v1/orchestrate/threads/<thread_id>/messages
+  -> last assistant message
+\end{lstlisting}
+
+% ── Root Cause 5 ──────────────────────────────────────────────────────────────
+\section{Root Cause 5 --- Base64 Round-Trip in Upload Helper}
+
+\subsection{Symptom}
+
+A code review of \code{upload\_pdf()} revealed an unnecessary and potentially
+corrupting operation: the raw PDF bytes were base64-encoded and then
+immediately decoded back to bytes before the multipart upload. This added
+latency and risked data corruption on non-UTF-8 safe decoders.
+
+\subsection{Fix}
+
+The base64 round-trip was removed. The raw \code{pdf\_bytes} slice is now
+passed directly to the multipart \code{Part}:
+
+\begin{lstlisting}[language=Rust,caption={Simplified upload\_pdf()}]
+// Before (wrong):
+let pdf_b64 = BASE64.encode(pdf_bytes);
+let raw = STANDARD.decode(&pdf_b64)?;   // pointless round-trip
+let part = Part::bytes(raw)...
+
+// After (correct):
+let part = Part::bytes(pdf_bytes.to_vec())
+    .file_name("document.pdf")
+    .mime_str("application/octet-stream")?;
+\end{lstlisting}
+
+The \code{base64} crate import was also removed from \file{extraction.rs}.
+
+% ── Root Cause 6 ──────────────────────────────────────────────────────────────
+\section{Root Cause 6 --- Runs Sent Without \texttt{agent\_id} (\texttt{model\_not\_found})}
+\label{sec:rc6-agent-id}
+
+\subsection{Symptom}
+
+After all API fixes, the Python ADK test scripts (\file{test\_orchestrate.py}
+and \file{test\_text\_only.py}) confirmed that runs were being created and
+files uploaded successfully, but every run ended with \code{status: failed}:
+
+\begin{lstlisting}[language=,caption={Model not found error}]
+Status: failed
+Error: Error event occurred during generating stream.
+Reason: {"errors":[{"code":"model_not_found",
+  "message":"Unrecognized Model id: 'meta-llama/llama-3-3-70b-instruct'"}],
+  "status_code":404}
+\end{lstlisting}
+
+The same agents worked correctly when used from the Orchestrate web UI.
+
+\subsection{Diagnosis}
+
+All agent YAMLs specify \code{llm: groq/openai/gpt-oss-120b}, and
+\code{orchestrate models list} confirmed that this model is available on the
+instance. The Llama model in the error does not appear anywhere in the
+Jeltia agent definitions.
+
+The real cause was in the test scripts themselves. They called:
+
+\begin{lstlisting}[language=Python]
+run_client.create_run(message=prompt)          # no agent_id!
+\end{lstlisting}
+
+The ADK signature is:
+
+\begin{lstlisting}[language=Python]
+create_run(message: str, agent_id: str | None = None,
+           thread_id: str | None = None, capture_logs: bool = False)
+\end{lstlisting}
+
+When \code{agent\_id} is omitted, Orchestrate does \textbf{not} route the
+message to a Jeltia agent. It sends it to the instance's \textbf{default
+assistant}, which is configured with \nolinkurl{meta-llama/llama-3-3-70b-instruct}
+--- a model that is not available in this (AWS \code{ap-south-1}) instance.
+The web UI worked because there the agent is selected explicitly.
+
+\begin{warningbox}[Earlier hypothesis that turned out to be wrong]
+The first diagnosis was that \code{orchestrate agents import} had left a
+stale, cached agent definition using the old model, and that the IBM Cloud
+Service ID API key lacked model-invoke permissions. All five agents were
+removed and re-imported (\code{orchestrate agents remove -n <name> -k native},
+then re-import in dependency order: tools, Lector, Organizador, Explicador,
+Emergencia, Orquestador). This did \textbf{not} fix the error, because the
+requests never reached the Jeltia agents in the first place. Neither the
+re-import nor any IAM change was needed.
+
+Note: re-importing after \code{remove} gives the agents \textbf{new IDs}.
+The current Orquestador ID is the one shown below; check it with
+\code{orchestrate agents list} after any re-import.
+\end{warningbox}
+
+\subsection{Fix}
+
+Pass the Orquestador's \code{agent\_id} explicitly in \textbf{every} run ---
+both Turn~1 (\code{create\_run}) and Turn~2 (\code{create\_run\_with\_files}):
+
+\begin{lstlisting}[language=Python,caption={The fix}]
+AGENT_ID = "61eb99bc-1e77-4ac9-ad92-679f1aaf131d"   # jeltia_orquestador
+
+r1 = run_client.create_run(message=prompt, agent_id=AGENT_ID)
+...
+r2 = run_client.create_run_with_files(
+    message=prompt, file_urls=file_urls,
+    agent_id=AGENT_ID, thread_id=r1["thread_id"])
+\end{lstlisting}
+
+With this change \file{test\_text\_only.py} returned
+\code{Status: completed} / \code{Error: None}, and the full two-turn test
+completed in about 28\,s (Turn~1 $\approx$ 15.6\,s, upload $\approx$ 0.9\,s,
+Turn~2 $\approx$ 12.1\,s), well under the $\sim$100\,s Cloudflare timeout.
+The run usage confirmed the correct model:
+\code{groq/openai/gpt-oss-120b}, with the Orquestador delegating to
+JELTIA~$\cdot$~Lector, \code{Organizador} and \code{Explicador}.
+
+The Rust backend already sends \code{"agent\_id"} in the \code{/runs} body,
+so this bug affected the ADK test scripts. Still, make sure
+\code{ORCHESTRATE\_AGENT\_ID} in \file{/opt/jeltia/.env} holds the current
+Orquestador ID:
+
+\begin{lstlisting}[language=bash,caption={Agent ID on the VM}]
+# /opt/jeltia/.env
+ORCHESTRATE_AGENT_ID=61eb99bc-1e77-4ac9-ad92-679f1aaf131d
+\end{lstlisting}
+
+\begin{infobox}[Rule of thumb]
+If a run fails with a model you never configured, first check that
+\code{agent\_id} is being sent. A missing \code{agent\_id} silently routes the
+request to the default assistant instead of returning an error.
+\end{infobox}
+
+% ── Open issue ────────────────────────────────────────────────────────────────
+\section{Open Issue --- Agents Receive the File Link, Not the PDF Content}
+\label{sec:open-file-content}
+
+\begin{warningbox}[Status: not fixed]
+This issue was diagnosed but no backend solution has been implemented yet.
+\end{warningbox}
+
+\subsection{Symptom}
+
+With \code{agent\_id} fixed, the two-turn run completes, but the result is
+empty. Testing with a \textbf{digital} (text-based, not scanned) medical PDF,
+\file{doc\_medico1.pdf}:
+
+\begin{itemize}
+    \item The Orquestador called the Lector with only a text instruction
+          (\textit{``Please process the attached PDF and extract the
+          structured clinical data.''}) --- no file and no document text.
+    \item The Lector returned a \textit{FICHA DEL DOCUMENTO} with every field
+          set to \textit{``No indicado''} and an empty results table.
+    \item Organizador and Explicador received that empty card; the final
+          answer told the patient the document contained no results.
+    \item Emergencia was never called, and the answer was prose rather than
+          the JSON the Android app expects.
+\end{itemize}
+
+\subsection{Diagnosis}
+
+A diagnostic run asked the Orquestador, on the same two-turn flow, to copy
+the first 15 lines of the attached PDF without calling any collaborator. It
+answered \textit{``Lo siento, pero no puedo proporcionar ese contenido.''}
+and the run used only \textbf{2{,}621 prompt tokens} --- the same as a run
+with no document at all ($\approx$ 2{,}600--2{,}740 tokens).
+
+Conclusion: the Runs API attaches the uploaded file to the thread as a
+\code{file\_download} entry containing an S3 link, but the PDF text is never
+extracted into the model's context. The agents can see that a file exists,
+not what it says. Since the requirement also includes scanned
+(image-to-PDF) documents, any fix must also handle PDFs with no text layer.
+
+\subsection{Next Steps}
+
+Candidate approaches (to be decided and documented once implemented):
+sending the file directly to the Lector agent (which has OCR via
+\code{extraction\_strategy: standard}) to check whether it extracts the
+content there; or extracting the text in the backend and sending it in the
+run message.
+
+\section{ADK Test Scripts}
+
+Two Python test scripts were created to debug and verify the Orchestrate
+integration independently of the Android app and Rust backend.
+
+\subsection{\file{test\_orchestrate.py} --- Full Two-Turn File Upload Test}
+
+Tests the complete two-turn flow: text trigger → S3 upload → file run.
+Both runs pass \code{agent\_id} explicitly (see
+Section~\ref{sec:rc6-agent-id}); the script prints per-step timings and the
+full run status so the agent's answer and \code{prompt\_tokens} can be
+inspected.
+
+\begin{lstlisting}[language=Python,caption={test\_orchestrate.py}]
+import sys, json, time
+from ibm_watsonx_orchestrate.client.utils import instantiate_client
+from ibm_watsonx_orchestrate_clients.chat.run_client import RunClient
+
+AGENT_ID = "61eb99bc-1e77-4ac9-ad92-679f1aaf131d"  # check: orchestrate agents list
+run_client = instantiate_client(RunClient)
+prompt = "Trabaja con el PDF adjunto."
+t0 = time.time()
+
+# Turn 1 -- text only (agent_id is required!)
+t = time.time()
+r1 = run_client.create_run(message=prompt, agent_id=AGENT_ID)
+s1 = run_client.wait_for_run_completion(r1["run_id"])
+print("Turn 1 status:", s1.get("status"), f"({time.time()-t:.1f}s)")
+if s1.get("status") != "completed":
+    print("Error:", s1.get("last_error")); sys.exit(1)
+
+# Upload PDF
+t = time.time()
+file_urls = run_client.upload_file_to_s3(sys.argv[1], prompt)
+print("Uploaded:", file_urls, f"({time.time()-t:.1f}s)")
+
+# Turn 2 -- file on the same thread, same agent
+t = time.time()
+r2 = run_client.create_run_with_files(
+    message=prompt, file_urls=file_urls,
+    agent_id=AGENT_ID, thread_id=r1["thread_id"])
+s2 = run_client.wait_for_run_completion(r2["run_id"])
+print("Turn 2 status:", s2.get("status"), f"({time.time()-t:.1f}s)")
+print(f"TOTAL: {time.time()-t0:.1f}s  (Cloudflare cuts off ~100s)")
+
+# Full status: the agent's answer is in result.data.message.content,
+# token usage in usage.token_usage.prompt_tokens
+print(json.dumps(s2, indent=2, ensure_ascii=False))
+\end{lstlisting}
+
+Run with:
+\begin{lstlisting}[language=bash]
+source .venv/bin/activate
+orchestrate env activate jeltia
+python test_orchestrate.py /path/to/test.pdf
+\end{lstlisting}
+
+\subsection{\file{test\_text\_only.py} --- Plain Text Smoke Test}
+
+Tests whether the agent responds to a simple text message, with no file
+involved. Used to isolate model access issues from file handling issues.
+
+\begin{lstlisting}[language=Python,caption={test\_text\_only.py}]
+from ibm_watsonx_orchestrate.client.utils import instantiate_client
+from ibm_watsonx_orchestrate_clients.chat.run_client import RunClient
+
+AGENT_ID = "61eb99bc-1e77-4ac9-ad92-679f1aaf131d"  # jeltia_orquestador
+run_client = instantiate_client(RunClient)
+r = run_client.create_run(message="hola, puedes presentarte?",
+                          agent_id=AGENT_ID)
+status = run_client.wait_for_run_completion(r["run_id"])
+print("Status:", status.get("status"))
+print("Error:", status.get("last_error"))
+\end{lstlisting}
+
+Expected output: \code{Status: completed} / \code{Error: None}.
+If this test fails with \code{model\_not\_found} for a model the agents do
+not use (e.g.\ Llama~3.3) while the web UI works, the run is almost certainly
+missing \code{agent\_id} and is being handled by the default assistant
+(Section~\ref{sec:rc6-agent-id}).
+
+\section{Troubleshooting Reference (Runs API)}
+
+\begin{longtable}{p{3.5cm} p{4cm} p{5cm}}
+\toprule
+\bfseries Error & \bfseries Cause & \bfseries Fix \\
+\midrule
+\endhead
+HTTP 404 \code{WXO-PROXY-14009E} & \code{/instances/<id>} in URL path &
+  Use \code{orchestrate\_api\_base()} which strips the suffix \\
+\addlinespace
+HTTP 404 on \code{/v1/runs} & Missing \code{/orchestrate} segment &
+  Correct base is \code{/v1/orchestrate}; confirmed from ADK source \\
+\addlinespace
+HTTP 500 \code{WXO-PROXY-11112E} & Wrong body structure or single-turn
+  file upload & Match ADK \code{create\_run\_with\_files()} exactly;
+  use two-turn pattern \\
+\addlinespace
+\code{model\_not\_found} meta-llama & Run created without
+  \code{agent\_id}; request went to the default assistant (Llama~3.3) &
+  Pass \code{agent\_id=<Orquestador ID>} in every \code{create\_run} /
+  \code{create\_run\_with\_files} call; keep \code{ORCHESTRATE\_AGENT\_ID}
+  in \code{.env} current \\
+\addlinespace
+Works in web UI, fails via API & Missing \code{agent\_id} (the UI selects
+  the agent explicitly) & Pass \code{agent\_id}; get it from
+  \code{orchestrate agents list} \\
+\addlinespace
+Run completes but Lector returns ``No indicado'' everywhere & PDF text never
+  reaches the model; only the S3 link is attached (prompt tokens
+  $\approx$ 2.6k) & \textit{Open} --- see
+  Section~\ref{sec:open-file-content} \\
+\addlinespace
+Build finishes in 0.06 s after \code{git pull} & \code{git pull}
+  did not change the source file & Verify commit is on correct branch;
+  check \code{git log} for the target file \\
+\bottomrule
+\end{longtable}
 
 \vfill
 \begin{center}
